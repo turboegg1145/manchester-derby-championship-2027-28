@@ -1,0 +1,113 @@
+\section{样本外历史回测、信息通道消融与不确定性量化}
+
+任何缺乏样本外验证的概率算法都存在过拟合风险。本节从三个独立维度对 HMDS-JRLM 框架进行严格检验：（i）跨 9 个历史英超赛季（2017--2026，2,250 场样本外比赛）的滚动回测；（ii）四步信息通道消融实验；（iii）单因素龙卷风敏感性分析及 120 万条嵌套轨迹的二阶贝叶斯认知不确定性与 Sobol 方差分解。
+
+\subsection{九赛季滚动样本外回测（2017--18 至 2025--26）}
+
+为模拟与 2026 年 12 月 3 日完全一致的预测时点，我们在 2017--18 至 2025--26 连续 9 个历史赛季中，将每个赛季前 130 场（精确对应第 13 轮截面）设为训练集，将上赛季 380 场作为通道 A 先验，对剩余 250 场比赛（9 赛季合计 \textbf{2,250 场样本外比赛}、\textbf{180 队次最终保级结果}，且已对 2023--24 赛季准确计入埃弗顿与森林官方扣分）执行严格前向样本外预测。对比四个模型：
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
+  \item \textbf{Naive\_PPG：}基于第 13 轮场均积分线性映射的泊松外推基准；
+  \item \textbf{Goals\_Only\_DC：}仅使用当季前 130 场实测进球的传统 Dixon--Coles 模型；
+  \item \textbf{Hier\_Prior\_Goals\_DC：}引入通道 A（上赛季经验贝叶斯先验）+ 通道 B（当季进球）的层次化模型；
+  \item \textbf{HMDS\_MultiChannel：}融合通道 A 先验 + 通道 B 当季似然 + 通道 C 闭盘赔率去水投影的完整多通道框架（注：历史 2017--2025 CSV 不含逐场 xG，故 2026--27 赛季额外加入实测 xG 通道后信息优势将进一步放大）。
+\end{enumerate}
+
+评估指标涵盖单场胜平负概率的\textbf{分级概率得分（RPS，越低越优）}、多分类 Brier 得分、对数损失（Log-Loss），以及赛季末降级二分类预测的\textbf{降级 Brier 得分}、降级对数损失与 \textbf{ROC-AUC（越高越优）}。表~\ref{tab:backtest} 与图~\ref{fig:backtest} 汇报了完整回测成绩。
+
+\begin{table}[htbp]
+  \centering
+  \caption{跨九个英超历史赛季（2017--18 至 2025--26）第 13 轮滚动样本外回测对比（2,250 场比赛，180 队次）}
+  \label{tab:backtest}
+  \footnotesize
+  \setlength{\tabcolsep}{5.2pt}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+    \toprule
+    预测模型 & 样本外场次 & 单场 RPS $\downarrow$ & 单场 Brier $\downarrow$ & 单场 LogLoss $\downarrow$ & 降级 Brier $\downarrow$ & 降级 LogLoss $\downarrow$ & 降级 AUC $\uparrow$ \\
+    \midrule
+    Goals\_Only\_DC（纯进球 DC）        & 2,250 & 0.2167 & 0.6138 & 1.0356 & 0.0931 & 0.2939 & 0.9166 \\
+    Hier\_Prior\_Goals\_DC（通道 A+B）  & 2,250 & 0.2119 & 0.6031 & 1.0148 & 0.0835 & 0.2589 & 0.9235 \\
+    Naive\_PPG（场均积分外推）           & 2,250 & 0.2105 & 0.5977 & 1.0012 & 0.0732 & 0.2224 & 0.9344 \\
+    \rowcolor{tealcol!12}
+    \textbf{HMDS\_MultiChannel（本文）} & \textbf{2,250} & \textbf{0.2056} & \textbf{0.5891} & \textbf{0.9906} & \textbf{0.0703} & \textbf{0.2183} & \textbf{0.9395} \\
+    \midrule
+    相对纯进球 DC 的改进幅度             & — & $-5.12\%$ & $-4.02\%$ & $-4.34\%$ & \textbf{$-24.49\%$} & \textbf{$-25.72\%$} & $+0.0229$ \\
+    \bottomrule
+  \end{tabular}
+}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_backtest_validation.pdf}
+  \caption{9 赛季（2017--2026）第 13 轮滚动样本外验证：（a）四个模型在降级预测 Brier 得分与 ROC-AUC 上的对比；（b）180 队次样本外降级概率校准曲线（HMDS 多通道模型显著更贴近完美对角线）。}
+  \label{fig:backtest}
+\end{figure}
+
+回测结果极具说服力：\textbf{传统纯进球 Dixon--Coles 模型在第 13 轮表现最差}（降级 Brier 高达 0.0931、单场 RPS 达 0.2167），根源正在于 13 轮样本量对于估计 40 个攻防参数而言过于稀疏，导致对开局运气极端的球队产生严重过拟合；加入上赛季经验贝叶斯先验（通道 A）立即将降级 Brier 压低 10.3\%；再融合闭盘市场赔率投影（通道 C）后，\textbf{HMDS 多通道模型在全部 6 项样本外指标上均位列第一}——降级 Brier 得分降至 \textbf{0.0703}（较纯进球 DC 误差骤降 \textbf{24.5\%}），单场 Log-Loss 突破 1.0 大关（0.9906），降级 ROC-AUC 达到 \textbf{0.9395}。图~\ref{fig:backtest}(b) 的校准曲线进一步表明，纯进球 DC 在中高概率区间（0.35--0.90）存在剧烈的过度自信偏差（预测 89\% 实际仅降级 59\%），而 HMDS 曲线紧密贴合 45° 完美校准线。
+
+\subsection{信息通道消融实验：揭示曼联估值的偏差修正路径}
+
+为量化各信息通道在 2026--27 赛季当前截面中的边际贡献，表~\ref{tab:ablation} 在保持 SML-SP 基准监管配置完全不变的前提下，逐层开启通道 A（先验）、通道 B（xG）与通道 C（Betfair 闭盘赔率）执行消融实验（每组 $N=40{,}000$）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{2026--27 赛季信息通道消融实验（基准 SML-SP 监管配置不变，$N=40{,}000$）}
+  \label{tab:ablation}
+  \footnotesize
+  \setlength{\tabcolsep}{4.8pt}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+    \toprule
+    模型设定（通道递进） & 曼联净实力 & 曼联期望终分 & $P(\MUN\in\Champ)$ & $P(\MCI\in\Champ)$ & $P(\Derby)$ & 挤出因子 $\kappa$ & 偏差比 $\mathrm{IBR}$ \\
+    \midrule
+    M0：纯进球 DC（无先验/xG/市场）   & $-0.633$ & 31.46 & 50.67\% & 34.82\% & 14.28\% & 0.729 & 1.236x \\
+    M1：+ 上赛季先验锚点（通道 A）    & $-0.516$ & 33.29 & 47.48\% & 34.71\% & 13.00\% & 0.703 & 1.268x \\
+    M2：+ 逐场预期进球 xG（通道 A+B） & $-0.283$ & 37.32 & 37.00\% & 34.99\% &  9.93\% & 0.676 & 1.304x \\
+    \rowcolor{tealcol!12}
+    \textbf{M3：完整 HMDS-JRLM（A+B+C）} & \textbf{$-0.100$} & \textbf{41.69} & \textbf{21.53\%} & \textbf{34.13\%} & \textbf{5.22\%} & \textbf{0.611} & \textbf{1.407x} \\
+    \bottomrule
+  \end{tabular}
+}
+\end{table}
+
+表~\ref{tab:ablation} 清晰展现了“为何纯进球模型会对曼联产生致命误判”：在 M0 设定下，仅凭前 13 轮 15--29 的进失球，模型将曼联压低至净实力 $-0.633$（全联盟垫底水平），给出高达 50.67\% 的降级率与 14.28\% 的德比概率；引入上赛季 71 分先验（M1）将曼联期望积分上修 1.83 分；引入逐场 xG（M2）识别出 $-9.24$ 球的运气缺口，使其期望终分跃升 4.03 分至 37.32 分，德比概率回落至 9.93\%；最后引入 Betfair 交易所闭盘赔率（M3）吸收市场对曼联阵容纸面实力与换帅前景的集体定价，最终锚定在期望 41.69 分、降级率 21.5\% 与德比概率约 5.2\%--5.4\%。与此同时，\textbf{挤出因子 $\kappa_{\mathrm{crowd}}$ 随曼联实力上修从 0.729 单调降至 0.611}：当球队处于垫底区（M0，31.5 分）时，减少 1 个降级名额对其拯救有限；而当球队位于保级临界带（M3，41.7 分）时，曼城占去 1 个降级名额可挽救近四成原本落入第 18 名的轨迹！
+
+\subsection{龙卷风敏感性、二阶贝叶斯认知不确定性与 Sobol 方差分解}
+
+由于曼城 114 项财务违规量刑史无前例，其司法参数本身存在显著的\textbf{认知不确定性（Epistemic Uncertainty）}，不能仅以单一固定参数下的随机仿真误差（Aleatoric Uncertainty）代表全部风险。为此，本文同时实施了单因素龙卷风敏感性分析（表~\ref{tab:tornado_uq} 左栏与图~\ref{fig:uq}(a)）及\textbf{二阶嵌套贝叶斯蒙特卡洛分析}：在外层从 Beta 与正态超先验中独立抽取 120 组认知超参数向量 $(p_{\mathrm{up}}, p_{\mathrm{stay}}, w_{M_1}, \kappa, \mu_{\mathrm{mgr}}, q_{\mathrm{EFL}})$，对每组外层参数在内层执行 10,000 条全赛程耦合轨迹（总计 \textbf{120 万条嵌套仿真轨迹}），进而利用标准化回归估计各因子的一阶 Sobol 主效应方差贡献（线性解释度 $R^2 = 95.17\%$）。
+
+\begin{table}[htbp]
+  \centering
+  \caption{关键参数单因素龙卷风摆幅（百分点）与二阶贝叶斯认知不确定性一阶 Sobol 方差分解}
+  \label{tab:tornado_uq}
+  \footnotesize
+  \setlength{\tabcolsep}{4.8pt}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{llcccc}
+    \toprule
+    核心不确定性参数 & 测试范围（低 / 高） & 低端概率 & 高端概率 & 龙卷风摆幅 & 一阶 Sobol 方差占比 \\
+    \midrule
+    波切蒂诺换帅均值效应 $\mu_{\mathrm{mgr}}$ & $+0.15$ vs $-0.10$ & 3.20\% & 8.58\% & \textbf{5.38 pp} & \textbf{68.54\%} \\
+    上诉维持原判概率 $p_{\mathrm{upheld}}$      & $0.55$ vs $0.85$   & 4.37\% & 6.20\% & 1.83 pp & \textbf{9.24\%} \\
+    高等法院暂缓执行概率 $p_{\mathrm{stay}}$    & $0.55$ vs $0.10$   & 3.94\% & 6.40\% & \textbf{2.46 pp} & \textbf{8.09\%} \\
+    单赛季重扣模式权重 $w_{M_1}$                & $0.48$ vs $0.82$   & 4.06\% & 6.21\% & 2.14 pp & 7.13\% \\
+    违规罚分幂律缩放指数 $\kappa$               & $0.46$ vs $0.58$   & 4.40\% & 5.86\% & 1.46 pp & 5.17\% \\
+    EFL 直接准入英冠概率 $q_{\mathrm{EFL}}$     & $0.25$ vs $0.95$   & 5.05\% & 5.54\% & 0.49 pp & 0.15\% \\
+    球队周度 AR(1) 波动率 $\sigma_\eta$         & $0.02$ vs $0.08$   & 5.25\% & 5.39\% & 0.14 pp & — \\
+    \midrule
+    \multicolumn{6}{l}{\textbf{二阶贝叶斯认知后验汇总（120×10,000 轨迹）：}均值 \textbf{5.54\%}，中位数 \textbf{5.08\%}，标准差 1.91\%；} \\
+    \multicolumn{6}{l}{\quad 50\% 四分位距 \textbf{[4.20\%, 6.67\%]}，90\% 认知可信区间 \textbf{[3.06\%, 8.99\%]}，95\% 认知可信区间 \textbf{[2.89\%, 10.22\%]}。} \\
+    \bottomrule
+  \end{tabular}
+}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_sensitivity_uq.pdf}
+  \caption{全局敏感性与二阶认知不确定性量化：（a）七大关键参数的单因素龙卷风摆幅图；（b）120 万条嵌套轨迹生成的 $P(\Derby)$ 认知后验密度、90\% 认知可信区间及前四大一阶 Sobol 方差贡献源。}
+  \label{fig:uq}
+\end{figure}
+
+表~\ref{tab:tornado_uq} 与图~\ref{fig:uq} 揭示了一项发人深省的反直觉结论：\textbf{尽管舆论焦点几乎全部集中在曼城 114 项指控的司法博弈上，但真正主导“下赛季英冠曼市德比概率”认知方差的第一大因素却是曼联自身的竞技走向——波切蒂诺换帅净效应 $\mu_{\mathrm{mgr}}$ 独占全部方差的 68.5\%}（单因素摆幅达 5.38 个百分点，从 3.20\% 跨越至 8.58\%）！其背后的数学机理清晰可见：在 9·29 裁决已然坐实 114 项违规的既成事实下，曼城落入英冠的概率已具备较高的基线刚性（30\%--50\% 区间），因此联合概率的弹性瓶颈反而转移到了“曼联能否避免成为倒数两名”这一相对更稀缺的尾部事件上。在司法端内部，\textbf{高等法院第 68 条暂缓执行概率 $p_{\mathrm{stay}}$（龙卷风摆幅 2.46 pp）}、\textbf{上诉维持概率 $p_{\mathrm{upheld}}$（Sobol 贡献 9.24\%）}与\textbf{单季重扣权重 $w_{M_1}$（摆幅 2.14 pp）} 构成三大核心法律杠杆；而周度状态波动率 $\sigma_\eta$ 仅引发 0.14 pp 摆幅，证明核心结论对比赛随机噪声设定高度稳健。

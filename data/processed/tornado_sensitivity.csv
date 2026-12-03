@@ -1,0 +1,8 @@
+Parameter_ZH,Parameter_EN,Range,P_Base,P_Low,P_High,Swing_pp,P_At_LoSpec,P_At_HiSpec
+波切蒂诺换帅均值效应 $\mu_{\mathrm{mgr}}$,Pochettino Regime Mean,+0.15 vs -0.10,0.0532,0.03204,0.0858,5.376,0.03204,0.0858
+高等法院暂缓执行概率 $p_{\mathrm{stay}}$,High Court Stay Prob,0.55 vs 0.10,0.0532,0.03944,0.064,2.456,0.03944,0.064
+单赛季重扣模式权重 $w_{M_1}$,Single-Season Deduction Weight,0.48 vs 0.82,0.0532,0.04064,0.06208,2.144,0.04064,0.06208
+上诉维持原判概率 $p_{\mathrm{upheld}}$,Appeal Uphold Prob,0.55 vs 0.85,0.0532,0.04372,0.06204,1.8319999999999996,0.04372,0.06204
+违规罚分缩放指数 $\kappa$,Penalty Scaling Exponent,0.46 vs 0.58,0.0532,0.04404,0.05864,1.4599999999999995,0.04404,0.05864
+EFL直接准入英冠概率 $q_{\mathrm{EFL}}$,EFL Direct Champ Admission,0.25 vs 0.95,0.0532,0.05052,0.05544,0.4920000000000001,0.05052,0.05544
+球队周度状态波动率 $\sigma_{\eta}$,Weekly AR(1) Form Volatility,0.02 vs 0.08,0.0532,0.05248,0.05388,0.13999999999999985,0.05388,0.05248

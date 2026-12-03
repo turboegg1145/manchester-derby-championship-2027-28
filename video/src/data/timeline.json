@@ -1,0 +1,204 @@
+{
+  "fps": 30,
+  "totalFrames": 6714,
+  "totalSeconds": 223.8,
+  "scenes": [
+    {
+      "id": "scene1_hook",
+      "audio": "audio/scene1_hook.mp3",
+      "startFrame": 0,
+      "durationInFrames": 612,
+      "durationSec": 20.376,
+      "subtitles": [
+        {
+          "text": "如果两年前有人跟你说，下个赛季英冠联赛有可能上演曼市德比，你肯定觉得他疯了。",
+          "startFrame": 0,
+          "endFrame": 206
+        },
+        {
+          "text": "但就在二零二六年十二月，我扒完近十一年近四千场英超数据，跑了十万次模拟之后发现——",
+          "startFrame": 210,
+          "endFrame": 437
+        },
+        {
+          "text": "这事儿的概率，居然高达百分之五点四三，差不多十八分之一！",
+          "startFrame": 441,
+          "endFrame": 600
+        }
+      ]
+    },
+    {
+      "id": "scene2_crisis",
+      "audio": "audio/scene2_crisis.mp3",
+      "startFrame": 612,
+      "durationInFrames": 853,
+      "durationSec": 28.421,
+      "subtitles": [
+        {
+          "text": "为啥突然这么魔幻？因为曼彻斯特两家豪门，头一回撞上了史上最离谱的双线危机。",
+          "startFrame": 0,
+          "endFrame": 221
+        },
+        {
+          "text": "曼联这边，前十三轮只赢了一场，积八分排倒数第二，换上波切蒂诺照样连吃两个零比四。",
+          "startFrame": 225,
+          "endFrame": 466
+        },
+        {
+          "text": "曼城那边，球场上倒是高居第二，但九月底刚被裁定一百一十五项指控里一百一十四项成立，涉案超过九亿英镑，全英格兰都在等一个结果：到底要扣多少分。",
+          "startFrame": 471,
+          "endFrame": 841
+        }
+      ]
+    },
+    {
+      "id": "scene3_paradox",
+      "audio": "audio/scene3_paradox.mp3",
+      "startFrame": 1465,
+      "durationInFrames": 720,
+      "durationSec": 23.98,
+      "subtitles": [
+        {
+          "text": "但这里面藏着一个特好玩的数学悖论。",
+          "startFrame": 0,
+          "endFrame": 111
+        },
+        {
+          "text": "威廉希尔给曼城降级开五赔四，给曼联降级开一赔五，小学生拿计算器一乘，双双降级怎么也得百分之九点多吧？",
+          "startFrame": 115,
+          "endFrame": 392
+        },
+        {
+          "text": "结果庄家开出的双降英冠赔率，居然高达一赔四十，隐含概率只有百分之二点四。庄家是算术不好，还是看穿了什么？",
+          "startFrame": 396,
+          "endFrame": 708
+        }
+      ]
+    },
+    {
+      "id": "scene4_united_xg",
+      "audio": "audio/scene4_united_xg.mp3",
+      "startFrame": 2185,
+      "durationInFrames": 938,
+      "durationSec": 31.242,
+      "subtitles": [
+        {
+          "text": "第一个坑，很多人只看积分榜，觉得曼联铁定完了。过去十年，十三轮拿八分以下的球队，近八成都降级了。",
+          "startFrame": 0,
+          "endFrame": 288
+        },
+        {
+          "text": "但把逐场预期进球一扒，曼联进攻端其实排英超前六，实际净胜球比预期整整少了九点二四球，属于倒霉到家了。",
+          "startFrame": 292,
+          "endFrame": 573
+        },
+        {
+          "text": "当然，他们场均丢两个预期进球也是真漏勺。把上季底子、xG和交易所闭盘赔率三路融合之后，曼联真实降级率其实只有两成出头。",
+          "startFrame": 577,
+          "endFrame": 926
+        }
+      ]
+    },
+    {
+      "id": "scene5_courtroom",
+      "audio": "audio/scene5_courtroom.mp3",
+      "startFrame": 3123,
+      "durationInFrames": 932,
+      "durationSec": 31.06,
+      "subtitles": [
+        {
+          "text": "第二个坑在伦敦法庭。就算曼城一月份上诉失败，后面还有量刑听证、量刑上诉，律师团还能冲进高等法院申请暂缓执行。",
+          "startFrame": 0,
+          "endFrame": 334
+        },
+        {
+          "text": "只要把流程拖过二零二七年六月初的赛季截止线，罚分就得顺延到下下个赛季，明年英冠照样没德比。",
+          "startFrame": 338,
+          "endFrame": 589
+        },
+        {
+          "text": "更绝的是，就算各队投票直接驱逐曼城，按章程新球队默认得从第四级别英乙踢起，除非七十二家俱乐部投票特批进英冠。",
+          "startFrame": 593,
+          "endFrame": 920
+        }
+      ]
+    },
+    {
+      "id": "scene6_crowding",
+      "audio": "audio/scene6_crowding.mp3",
+      "startFrame": 4055,
+      "durationInFrames": 1133,
+      "durationSec": 37.747,
+      "subtitles": [
+        {
+          "text": "但最反直觉的，其实是第三层：降级名额挤出效应。",
+          "startFrame": 0,
+          "endFrame": 157
+        },
+        {
+          "text": "英超每个赛季铁打不动只降三支队。如果曼城真被重扣五六十分锁死垫底，剩下十九支队就只争两个降级坑位，保级线硬生生往下掉二点七分。",
+          "startFrame": 161,
+          "endFrame": 535
+        },
+        {
+          "text": "曼城掉下去的那一刻，反而顺手拉了同城死敌一把——曼联的条件降级率直接从百分之二十五砍到十五点七！",
+          "startFrame": 539,
+          "endFrame": 816
+        },
+        {
+          "text": "哪怕明天英超直接扣曼城一百分，明年英冠曼市德比的天花板也只有百分之十五点七，直接相乘会整整高估近四成。",
+          "startFrame": 820,
+          "endFrame": 1121
+        }
+      ]
+    },
+    {
+      "id": "scene7_results",
+      "audio": "audio/scene7_results.mp3",
+      "startFrame": 5188,
+      "durationInFrames": 937,
+      "durationSec": 31.216,
+      "subtitles": [
+        {
+          "text": "把剩余两百五十一场真实赛程和司法流程彻底耦合，跑完十万次模拟，最终答案落地：基准情景百分之五点四三，保守情景二点三四，刚好对上威廉希尔的一赔四十，严厉情景冲到八点四四。",
+          "startFrame": 0,
+          "endFrame": 456
+        },
+        {
+          "text": "而一百二十万条二阶贝叶斯模拟给出的最大意外是：决定明年英冠有没有曼市德比的最大变量，居然不在法庭，而在老特拉福德——",
+          "startFrame": 461,
+          "endFrame": 767
+        },
+        {
+          "text": "波切蒂诺能不能稳住曼联，一个人独占了近七成的悬念。",
+          "startFrame": 772,
+          "endFrame": 925
+        }
+      ]
+    },
+    {
+      "id": "scene8_outro",
+      "audio": "audio/scene8_outro.mp3",
+      "startFrame": 6125,
+      "durationInFrames": 589,
+      "durationSec": 19.618,
+      "subtitles": [
+        {
+          "text": "当然，咱也不是普奇神父，开不了天堂制造把时间直接加速到明年五月。",
+          "startFrame": 0,
+          "endFrame": 197
+        },
+        {
+          "text": "论文和全部代码已经开源打包好了，接下来要做的就一件事——",
+          "startFrame": 201,
+          "endFrame": 358
+        },
+        {
+          "text": "备好瓜子，一月下旬看伦敦宣判，三月份看伊蒂哈德德比，咱们一起等现实开奖！",
+          "startFrame": 363,
+          "endFrame": 576
+        }
+      ]
+    }
+  ]
+}

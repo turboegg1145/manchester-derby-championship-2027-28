@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  html, body {
+    width: 1920px;
+    height: 1440px;
+    overflow: hidden;
+    background: #0D1218;
+    font-family: "Noto Sans CJK SC", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1920px;
+    height: 1440px;
+    overflow: hidden;
+    background: #0C1117;
+  }
+
+  /* Real Manchester Derby Wembley Split Crowd Backdrop */
+  .bg-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 42%;
+    filter: brightness(0.32) contrast(1.16) saturate(1.08);
+    transform: scale(1.04);
+  }
+
+  /* Directional editorial vignette: City blue left, United crimson right, dark center */
+  .bg-vignette {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 52% 65% at 15% 56%, rgba(86, 160, 220, 0.34), transparent 72%),
+      radial-gradient(ellipse 52% 65% at 85% 56%, rgba(214, 40, 40, 0.36), transparent 72%),
+      linear-gradient(180deg, rgba(8, 12, 17, 0.88) 0%, rgba(8, 12, 17, 0.32) 34%, rgba(8, 12, 17, 0.45) 72%, rgba(8, 12, 17, 0.94) 100%);
+  }
+
+  /* Subtle archival halftone / paper grid */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(250, 246, 238, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(250, 246, 238, 0.035) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  /* TOP HEADLINE */
+  .top-header {
+    position: absolute;
+    top: 46px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    z-index: 20;
+  }
+
+  .headline {
+    font-family: "Noto Serif CJK SC", "Source Han Serif SC", serif;
+    font-size: 132px;
+    font-weight: 900;
+    color: #FAF6EE;
+    letter-spacing: 3px;
+    line-height: 1.08;
+    text-shadow: 0 12px 36px rgba(0, 0, 0, 0.85), 0 3px 0 rgba(0, 0, 0, 0.6);
+  }
+
+  .headline .hl-gold {
+    color: #F2BE4E;
+  }
+
+  .headline .hl-red {
+    color: #F44343;
+  }
+
+  /* LEFT & RIGHT REAL PORTRAIT CARDS */
+  .card {
+    position: absolute;
+    top: 268px;
+    width: 530px;
+    background: #FAF6EE;
+    padding: 16px 16px 24px 16px;
+    border-radius: 8px;
+    box-shadow: 0 32px 75px rgba(0, 0, 0, 0.72);
+    z-index: 12;
+  }
+
+  .card-left {
+    left: 52px;
+    transform: rotate(-3.2deg);
+    border-top: 12px solid #6CABDD;
+  }
+
+  .card-right {
+    right: 52px;
+    transform: rotate(3.2deg);
+    border-top: 12px solid #D62828;
+  }
+
+  .photo-wrap {
+    width: 100%;
+    height: 675px;
+    overflow: hidden;
+    border-radius: 3px;
+    background: #14191F;
+    position: relative;
+  }
+
+  .photo-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .card-left .photo-wrap img {
+    object-position: center 14%;
+  }
+
+  .card-right .photo-wrap img {
+    object-position: center 16%;
+  }
+
+  .card-caption {
+    margin-top: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 6px;
+  }
+
+  .club-name {
+    font-family: "Noto Serif CJK SC", serif;
+    font-size: 40px;
+    font-weight: 900;
+    color: #14191F;
+  }
+
+  .club-tag {
+    font-size: 28px;
+    font-weight: 900;
+    padding: 6px 16px;
+    border-radius: 6px;
+  }
+
+  .tag-blue {
+    background: #D9ECF9;
+    color: #104975;
+  }
+
+  .tag-red {
+    background: #FCE0E0;
+    color: #B41717;
+  }
+
+  /* Rubber Stamp on Man City Card */
+  .stamp-guilty {
+    position: absolute;
+    left: 28px;
+    bottom: 112px;
+    background: rgba(250, 246, 238, 0.94);
+    border: 7px solid #C81E1E;
+    color: #C81E1E;
+    font-size: 44px;
+    font-weight: 900;
+    padding: 10px 24px;
+    border-radius: 8px;
+    transform: rotate(-7deg);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    letter-spacing: 1px;
+    z-index: 16;
+  }
+
+  /* Relegation Broadcast Badge on Man United Card */
+  .badge-relegation {
+    position: absolute;
+    right: 26px;
+    bottom: 112px;
+    background: #C81E1E;
+    color: #FAF6EE;
+    border: 4px solid #FAF6EE;
+    font-size: 42px;
+    font-weight: 900;
+    padding: 10px 24px;
+    border-radius: 8px;
+    transform: rotate(5deg);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    z-index: 16;
+  }
+
+  /* CENTER HERO VERDICT PANEL */
+  .center-stage {
+    position: absolute;
+    left: 50%;
+    top: 292px;
+    transform: translateX(-50%);
+    width: 688px;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .verdict-box {
+    width: 100%;
+    background: rgba(15, 20, 27, 0.93);
+    border: 2.5px solid rgba(242, 190, 78, 0.58);
+    border-top: 10px solid #F2BE4E;
+    border-radius: 16px;
+    padding: 34px 40px 30px;
+    text-align: center;
+    box-shadow: 0 36px 90px rgba(0, 0, 0, 0.82);
+  }
+
+  .verdict-kicker {
+    display: inline-block;
+    background: rgba(242, 190, 78, 0.16);
+    border: 1.5px solid rgba(242, 190, 78, 0.55);
+    color: #F5CA69;
+    font-size: 30px;
+    font-weight: 800;
+    padding: 7px 26px;
+    border-radius: 999px;
+    letter-spacing: 1.5px;
+  }
+
+  .hero-number {
+    font-family: "Noto Serif CJK SC", Georgia, serif;
+    font-size: 196px;
+    font-weight: 900;
+    line-height: 1.02;
+    margin: 18px 0 8px;
+    background: linear-gradient(180deg, #FFF1C2 0%, #F2BE4E 55%, #C9891B 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.65));
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-sub {
+    font-size: 30px;
+    font-weight: 700;
+    color: #D7DFE8;
+    margin-bottom: 24px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+
+  .stat-cell {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 16px 14px;
+  }
+
+  .stat-lbl {
+    font-size: 22px;
+    font-weight: 700;
+    color: #9FB0C2;
+  }
+
+  .stat-val {
+    font-family: "Noto Serif CJK SC", serif;
+    font-size: 50px;
+    font-weight: 900;
+    margin-top: 4px;
+    line-height: 1.1;
+  }
+
+  .val-gold { color: #F2BE4E; }
+  .val-mint { color: #5CE0B3; }
+
+  /* Mini Crowding Curve Graphic inside center box */
+  .mini-chart {
+    width: 100%;
+    height: 158px;
+    background: rgba(8, 12, 16, 0.72);
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 8px 14px 4px;
+  }
+
+  /* BOTTOM NEWSPAPER STRIP */
+  .bottom-strip {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    bottom: 50px;
+    background: #FAF6EE;
+    color: #14191F;
+    border-radius: 10px;
+    padding: 24px 42px;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+    border-left: 14px solid #C81E1E;
+    border-right: 14px solid #6CABDD;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 30;
+  }
+
+  .strip-main {
+    font-family: "Noto Serif CJK SC", serif;
+    font-size: 46px;
+    font-weight: 900;
+    color: #14191F;
+    letter-spacing: 0.5px;
+  }
+
+  .strip-main .accent-blue { color: #165B94; }
+  .strip-main .accent-red { color: #C81E1E; }
+
+  .strip-badge {
+    background: #14191F;
+    color: #F2BE4E;
+    font-size: 28px;
+    font-weight: 900;
+    padding: 10px 24px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <img class="bg-photo" src="../public/assets/manchester_derby.jpg" alt="" />
+    <div class="bg-vignette"></div>
+    <div class="bg-grid"></div>
+
+    <!-- TOP HOOK TITLE -->
+    <div class="top-header">
+      <div class="headline">
+        下赛季<span class="hl-gold">英冠</span>看曼市德比？
+      </div>
+    </div>
+
+    <!-- LEFT CARD: MANCHESTER CITY (HAALAND) -->
+    <div class="card card-left">
+      <div class="photo-wrap">
+        <img src="../public/assets/haaland.jpg" alt="Haaland" />
+      </div>
+      <div class="stamp-guilty">114 / 115 罪名成立</div>
+      <div class="card-caption">
+        <span class="club-name">曼城</span>
+        <span class="club-tag tag-blue">法庭待判扣分</span>
+      </div>
+    </div>
+
+    <!-- RIGHT CARD: MANCHESTER UNITED (POCHETTINO) -->
+    <div class="card card-right">
+      <div class="photo-wrap">
+        <img src="../public/assets/pochettino.jpg" alt="Pochettino" />
+      </div>
+      <div class="badge-relegation">第 19 名 · 仅 8 分</div>
+      <div class="card-caption">
+        <span class="club-name">曼联</span>
+        <span class="club-tag tag-red">深陷降级泥潭</span>
+      </div>
+    </div>
+
+    <!-- CENTER HERO VERDICT -->
+    <div class="center-stage">
+      <div class="verdict-box">
+        <div class="verdict-kicker">2027–28 英冠曼市德比实测概率</div>
+        <div class="hero-number">5.43%</div>
+        <div class="hero-sub" style="font-size:26px;">120万次贝叶斯仿真 · 真实 xG + 法庭停时</div>
+
+        <div class="stats-row">
+          <div class="stat-cell">
+            <div class="stat-lbl">威廉希尔双降赔率</div>
+            <div class="stat-val val-gold">40 / 1</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-lbl">扣 100 分硬天花板</div>
+            <div class="stat-val val-mint">15.7%</div>
+          </div>
+        </div>
+
+        <!-- Real HMDS-JRLM Deduction-Crowding SVG Curve -->
+        <div class="mini-chart">
+          <svg width="580" height="144" viewBox="0 0 580 144">
+            <line x1="20" y1="134" x2="560" y2="134" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
+            <line x1="248" y1="12" x2="248" y2="134" stroke="#F2BE4E" stroke-width="2" stroke-dasharray="6 5" />
+            <!-- Man City Relegation Curve (Blue) -->
+            <path d="M 20 134 L 135 131 L 200 112 L 248 70 L 305 32 L 365 17 L 560 15" fill="none" stroke="#6CABDD" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Naive Product (Gold Dashed) -->
+            <path d="M 20 134 L 135 132 L 200 125 L 248 111 L 305 97 L 365 92 L 560 91" fill="none" stroke="#F2BE4E" stroke-width="3.5" stroke-dasharray="8 6" />
+            <!-- True Crowded Derby Curve (Emerald) -->
+            <path d="M 20 134 L 135 132 L 200 127 L 248 117 L 305 109 L 365 105 L 560 105" fill="none" stroke="#5CE0B3" stroke-width="5" stroke-linecap="round" />
+            <!-- Shaded Gap -->
+            <polygon points="200,125 248,111 305,97 365,92 560,91 560,105 365,105 305,109 248,117 200,127" fill="rgba(242,190,78,0.22)" />
+            <text x="238" y="30" text-anchor="end" font-size="19" font-weight="800" fill="#F2BE4E">-40分临界悬崖</text>
+            <text x="556" y="40" text-anchor="end" font-size="18" font-weight="800" fill="#6CABDD">曼城扣分入英冠</text>
+            <text x="556" y="83" text-anchor="end" font-size="18" font-weight="800" fill="#F2BE4E">独立相乘高估 +38%</text>
+            <text x="556" y="126" text-anchor="end" font-size="18" font-weight="800" fill="#5CE0B3">三名额挤出真实上限 15.7%</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM TABLOID BANNER -->
+    <div class="bottom-strip">
+      <div class="strip-main">
+        <span class="accent-blue">曼城上法庭</span>，<span class="accent-red">曼联在保级</span>：拆解英超最荒诞一季的数学真相
+      </div>
+      <div class="strip-badge">附 17 页论文 + 源码</div>
+    </div>
+  </div>
+</body>
+</html>

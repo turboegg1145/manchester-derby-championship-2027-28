@@ -1,0 +1,265 @@
+\section{原创算法设计：HMDS-JRLM 数学框架}
+
+\subsection{目标事件的形式化界定}
+
+记 2026--27 赛季英超全部 20 支参赛俱乐部集合为 $\mathcal{V} = \{1, 2, \dots, 20\}$，其中 $i_{\MCI}$ 表示曼城，$i_{\MUN}$ 表示曼联。设信息截断日期为 $t_0 = \text{2026年12月3日}$，截至 $t_0$ 已观测到的历史与当季比赛、预期进球、赔率及司法记录构成信息集 $\mathcal{F}_{t_0}$。记 2027--28 赛季俱乐部 $i$ 所属英格兰联赛层级为随机变量 $L_i^{(27/28)} \in \{\PL, \Champ, \mathrm{Lower}\}$，其中 $\mathrm{Lower}$ 表示英甲（League One）、英乙（League Two）及以下级别。
+
+\begin{definition}[2027--28 赛季英冠曼市德比联合事件]
+在信息集 $\mathcal{F}_{t_0}$ 条件下，2027--28 赛季英冠联赛出现曼市德比的严格事件定义为：
+\begin{equation}
+  \Derby \;\triangleq\; \Big\{ L_{\MCI}^{(27/28)} = \Champ \Big\} \;\cap\; \Big\{ L_{\MUN}^{(27/28)} = \Champ \Big\},
+  \label{eq:target_event}
+\end{equation}
+其条件发生概率记为 $p_{\mathrm{Derby}} \triangleq \Prob(\Derby \mid \mathcal{F}_{t_0})$。
+\end{definition}
+
+需要强调的是，$\{L_{\MCI}^{(27/28)} = \Champ\}$ 严格真包含于“曼城离开英超”事件 $\{L_{\MCI}^{(27/28)} \neq \PL\}$：若曼城依据英超规则 B.6 被驱逐出英超，但未能获得 EFL 72 家俱乐部多数投票特批而按默认章程落入英乙（$\mathrm{Lower}$），则即便曼联降入英冠，2027--28 赛季英冠联赛仍不会出现曼市德比。同理，若曼城因司法程序拖延导致扣分顺延至 2027--28 赛季生效，则 2027--28 赛季曼城仍在英超，亦无法触发 $\Derby$。
+
+为系统建模 $\Derby$，本文构建了由三大紧耦合模块构成的 \textbf{HMDS-JRLM 算法框架}：（i）三通道层次化动态潜实力估计器（DC-xGM）；（ii）四阶段半马尔可夫司法监管过程（SML-SP）；（iii）全赛程动态耦合蒙特卡洛仿真器。
+
+\subsection{模块一：三通道层次化动态实力估计器（DC-xGM）}
+
+对于任意一场主队 $h$ 对阵客队 $a$ 的英超比赛，记双方实际进球数为 $(G_h, G_a)$，底层预期进球数为 $(\mathrm{xG}_h, \mathrm{xG}_a)$。在经典的 Dixon--Coles (1997) 双变量泊松修正框架下，主客队期望进球率由各队潜进攻强度 $\alpha_i$、潜失球倾向 $\beta_i$（$\beta_i$ 越低代表防守越强）、主客场基准截距 $\mu_0$ 与主场优势 $\gamma$ 决定：
+\begin{equation}
+  \lambda_{h,a} = \exp\big(\mu_0 + \gamma + \alpha_h + \beta_a\big), \qquad
+  \mu_{h,a} = \exp\big(\mu_0 + \alpha_a + \beta_h\big),
+  \label{eq:rates}
+\end{equation}
+并施加可辨识性零和约束 $\sum_{i=1}^{20}\alpha_i = 0$ 与 $\sum_{i=1}^{20}\beta_i = 0$。联合比分概率分布引入低比分相关性修正因子 $\tau_\rho(x, y)$：
+\begin{equation}
+  P_{\mathrm{DC}}(G_h = x, G_a = y \mid \lambda, \mu, \rho)
+  = \tau_\rho(x, y)\,\frac{\lambda^x e^{-\lambda}}{x!}\,\frac{\mu^y e^{-\mu}}{y!},
+  \label{eq:dc_pmf}
+\end{equation}
+其中 $\rho \in (-0.25, 0.25)$ 控制低比分平局及 1--0/0--1 的局部相关性：
+\begin{equation}
+  \tau_\rho(x,y) =
+  \begin{cases}
+    1 - \lambda\mu\rho, & (x,y)=(0,0),\\
+    1 + \mu\rho,        & (x,y)=(1,0),\\
+    1 + \lambda\rho,    & (x,y)=(0,1),\\
+    1 - \rho,           & (x,y)=(1,1),\\
+    1,                  & \text{其他情形}.
+  \end{cases}
+\end{equation}
+
+单凭赛季前 13 轮实测进球直接极大似然估计（MLE）全部 40 个队级参数极易陷入严重的小样本方差爆炸（第五节回测将对此给出定量证明）。为此，DC-xGM 引入三条互补信息通道构建层次化后验：
+
+\subsubsection{通道 A：上赛季跨级经验贝叶斯先验锚点}
+利用 2025--26 赛季英超完整 380 场比赛拟合基准攻防参数 $(\hat{\alpha}_i^{\PL}, \hat{\beta}_i^{\PL})$，并利用 2025--26 赛季英冠 552 场比赛拟合标准化英冠实力 $(z_i^{\alpha,\Champ}, z_i^{\beta,\Champ})$。对留级及上季英超 17 支球队施加跨季衰退保留系数 $\eta = 0.78$；对 3 支升班马（考文垂、伊普斯维奇、赫尔城）施加经历史升班马校准的跨级折减偏移 $(\delta_{\mathrm{att}}, \delta_{\mathrm{def}}) = (-0.26, +0.24)$：
+\begin{equation}
+  \alpha_i^{(A)} =
+  \begin{cases}
+    \eta\,\hat{\alpha}_i^{\PL}, & i \in \mathcal{V}_{\mathrm{ret}},\\
+    \delta_{\mathrm{att}} + 0.08\,z_i^{\alpha,\Champ}, & i \in \mathcal{V}_{\mathrm{prom}},
+  \end{cases}
+  \qquad
+  \beta_i^{(A)} =
+  \begin{cases}
+    \eta\,\hat{\beta}_i^{\PL}, & i \in \mathcal{V}_{\mathrm{ret}},\\
+    \delta_{\mathrm{def}} + 0.08\,z_i^{\beta,\Champ}, & i \in \mathcal{V}_{\mathrm{prom}},
+  \end{cases}
+\end{equation}
+随后在 20 队内重新去中心化，形成先验均值向量 $(\bm{\alpha}^{(A)}, \bm{\beta}^{(A)})$。
+
+\subsubsection{通道 B：当季时间衰减进球与预期进球复合似然}
+针对 2026--27 赛季已赛 $M = 129$ 场比赛，定义指数时间衰减权重 $w_m = \exp(-\xi (t_0 - t_m))$（其中 $\xi = 0.0045\,\text{天}^{-1}$，对应半衰期约 154 天），并构造融合离散进球与连续预期进球的\textbf{复合准泊松对数似然函数}：
+\begin{equation}
+  \mathcal{L}_{\mathrm{dual}}(\bm{\theta}) = \sum_{m=1}^{M} w_m \Big[
+    (1 - \lambda_{\mathrm{xG}}) \log P_{\mathrm{DC}}(G_{m,h}, G_{m,a} \mid \lambda_m, \mu_m, \rho)
+    + \lambda_{\mathrm{xG}}\,\ell_{\mathrm{QP}}(\mathrm{xG}_{m,h}, \mathrm{xG}_{m,a} \mid \lambda_m, \mu_m)
+  \Big],
+  \label{eq:dual_ll}
+\end{equation}
+其中 $\ell_{\mathrm{QP}}(u, v \mid \lambda, \mu) = u\log\lambda - \lambda - \log\Gamma(u+1) + v\log\mu - \mu - \log\Gamma(v+1)$ 为连续准泊松对数似然（其一阶得分方程 $\partial \ell_{\mathrm{QP}}/\partial \log\lambda = u - \lambda$ 与泊松均值条件严格一致），混合权重取 $\lambda_{\mathrm{xG}} = 0.65$，在保留终结效率真实信号的同时大幅过滤单场折射、门框与扑救随机噪声。
+
+\subsubsection{通道 C：Betfair 交易所闭盘赔率去水信息提取}
+博彩交易所闭盘赔率汇聚了阵容伤停、临场首发、战术变化与换帅预期等结构化外部信息。对每场已赛比赛的 Betfair 交易所闭盘 1X2 赔率 $(O_{m,H}, O_{m,D}, O_{m,A})$，首先采用 Shin (1993) 内部知情交易去水模型求解去水概率向量 $\bm{p}_m^{\mathrm{mkt}} = (p_{m,H}^{\mathrm{mkt}}, p_{m,D}^{\mathrm{mkt}}, p_{m,A}^{\mathrm{mkt}})$：
+\begin{equation}
+  p_{m,k}^{\mathrm{mkt}} = \frac{\sqrt{z^2 + 4(1-z)\pi_{m,k}^2 / S_m} - z}{2(1-z)}, \quad \pi_{m,k} = \frac{1}{O_{m,k}},\; S_m = \sum_{k} \pi_{m,k},
+\end{equation}
+其中知情交易比例 $z \in (0, 0.5)$ 由归一化条件 $\sum_k p_{m,k}^{\mathrm{mkt}} = 1$ 唯一确定。再将模型导出的精确胜平负概率 $\bm{q}_m(\bm{\theta}) = (q_{m,H}, q_{m,D}, q_{m,A})$ 通过时间加权负交叉熵（最小 KL 散度投影）纳入联合后验：
+\begin{equation}
+  \mathcal{L}_{\mathrm{mkt}}(\bm{\theta}) = \sum_{m=1}^{M} w_m \sum_{k \in \{H,D,A\}} p_{m,k}^{\mathrm{mkt}} \log q_{m,k}(\bm{\theta}).
+\end{equation}
+
+\subsubsection{三通道联合后验估计与拉普拉斯 Fisher 协方差}
+定义联合负对数后验目标函数：
+\begin{equation}
+  \mathcal{J}(\bm{\theta}) = -\Big(1 - \frac{w_{\mathrm{mkt}}}{2}\Big)\mathcal{L}_{\mathrm{dual}}(\bm{\theta})
+  - 2.2\,w_{\mathrm{mkt}}\,\mathcal{L}_{\mathrm{mkt}}(\bm{\theta})
+  + \frac{\tau_0}{2}\Big(\|\bm{\alpha} - \bm{\alpha}^{(A)}\|_2^2 + \|\bm{\beta} - \bm{\beta}^{(A)}\|_2^2\Big),
+  \label{eq:joint_obj}
+\end{equation}
+其中 $\tau_0 = 3.2$ 为先验精度，市场融合权重 $w_{\mathrm{mkt}} = 0.35$。通过 BFGS 拟牛顿法求得最大后验估计 $\hat{\bm{\theta}} = \arg\min_{\bm{\theta}} \mathcal{J}(\bm{\theta})$ 后，在自由参数子空间 $\bm{u} = (\alpha_1,\dots,\alpha_{19}, \beta_1,\dots,\beta_{19}, \gamma, \mu_0)^\top \in \mathbb{R}^{40}$ 上采用二阶中心差分计算精确数值 Hessian 矩阵 $\hat{\mathbf{H}} = \nabla^2_{\bm{u}} \mathcal{J}(\hat{\bm{u}})$，经特征值谱截断保证正定性后得到拉普拉斯后验协方差 $\hat{\bm{\Sigma}} = \hat{\mathbf{H}}^{-1}$。由此，每一条蒙特卡洛仿真轨迹均从后验分布 $\bm{u}^{(k)} \sim \mathcal{N}(\hat{\bm{u}}, c^2\hat{\bm{\Sigma}})$ 抽取独立参数样本，克服了点估计忽略参数不确定性的经典缺陷。
+
+图~\ref{fig:strength} 展示了 2026--27 赛季第 13 轮后 DC-xGM 估计的全部 20 队三通道实力分解及实际净胜球与 xGD 的背离全景，表~\ref{tab:strength_top_bot} 列出了核心强队与保级集团的详细估计值。模型全局参数收敛于 $\hat{\mu}_0 = 0.223$、主场优势 $\hat{\gamma} = 0.210$（约合主场期望进球提升 23.4\%）与低比分相关系数 $\hat{\rho} = -0.0520$。极为醒目的是：曼联在通道 A（$+0.237$）与通道 C（$+0.210$）均呈显著正值，仅在通道 B（$-0.283$）大幅下滑，三通道融合后其净实力为 $-0.100$（高居第 12 位，进攻 $+0.181$ 仍处英超前六，而防守 $+0.281$ 跌至倒数第三），显著强于桑德兰（$-0.252$）、水晶宫（$-0.444$）、赫尔城（$-0.448$）、考文垂（$-0.463$）与伊普斯维奇（$-0.508$）。
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_strength_decomposition.pdf}
+  \caption{2026-27 赛季英超 20 队三通道层次化潜实力分解（含 90\% 后验置信区间）及实际净胜球与预期净胜球偏离诊断。曼联（红色标注）的融合净实力位列第 12，且存在全联盟最大的负向运气缺口（$-9.24$ 球）。}
+  \label{fig:strength}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{2026-27 赛季核心争冠与保级集团三通道潜实力估计结果（DC-xGM，截至第 13 轮）}
+  \label{tab:strength_top_bot}
+  \footnotesize
+  \setlength{\tabcolsep}{4.8pt}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{rlrrrrrrrr}
+    \toprule
+    实力榜 & 球队 & 通道A先验 & 通道B双似然 & 通道C市场 & 融合进攻 $\hat{\alpha}_i$ & 融合防守 $\hat{\beta}_i$ & 融合净实力 & 标准误(攻/防) & 中立场预期GD \\
+    \midrule
+    1  & 阿森纳   & $+0.707$ & $+0.702$ & $+0.848$ & $+0.235$ & $-0.525$ & $+0.760$ & 0.209 / 0.271 & $+0.842$ \\
+    \rowcolor{mcsky!10}
+    2  & \textbf{曼城} & $+0.568$ & $+0.453$ & $+0.702$ & $+0.305$ & $-0.234$ & $+0.539$ & 0.201 / 0.246 & $+0.707$ \\
+    3  & 利物浦   & $+0.119$ & $+0.437$ & $+0.435$ & $+0.229$ & $-0.215$ & $+0.444$ & 0.205 / 0.244 & $+0.564$ \\
+    4  & 布莱顿   & $+0.061$ & $+0.456$ & $+0.208$ & $+0.189$ & $-0.176$ & $+0.365$ & 0.210 / 0.239 & $+0.462$ \\
+    \midrule
+    10 & 诺丁汉森林 & $-0.042$ & $+0.030$ & $-0.071$ & $-0.042$ & $-0.035$ & $-0.007$ & 0.230 / 0.225 & $-0.008$ \\
+    \rowcolor{mured!10}
+    12 & \textbf{曼联} & $+0.237$ & $-0.283$ & $+0.210$ & $+0.181$ & $+0.281$ & $-0.100$ & 0.217 / 0.200 & $-0.158$ \\
+    14 & 富勒姆   & $-0.080$ & $-0.160$ & $-0.170$ & $-0.206$ & $-0.037$ & $-0.169$ & 0.242 / 0.237 & $-0.187$ \\
+    15 & 埃弗顿   & $-0.065$ & $-0.233$ & $-0.150$ & $-0.181$ & $+0.024$ & $-0.205$ & 0.236 / 0.220 & $-0.238$ \\
+    16 & 桑德兰   & $-0.122$ & $-0.251$ & $-0.256$ & $-0.197$ & $+0.055$ & $-0.252$ & 0.251 / 0.215 & $-0.294$ \\
+    17 & 水晶宫   & $-0.193$ & $-0.509$ & $-0.355$ & $-0.061$ & $+0.383$ & $-0.444$ & 0.235 / 0.198 & $-0.657$ \\
+    18 & 赫尔城   & $-0.523$ & $-0.259$ & $-0.735$ & $-0.320$ & $+0.128$ & $-0.448$ & 0.244 / 0.218 & $-0.512$ \\
+    19 & 考文垂   & $-0.224$ & $-0.418$ & $-0.521$ & $-0.223$ & $+0.240$ & $-0.463$ & 0.243 / 0.213 & $-0.589$ \\
+    20 & 伊普斯维奇 & $-0.302$ & $-0.539$ & $-0.471$ & $-0.171$ & $+0.337$ & $-0.508$ & 0.241 / 0.201 & $-0.697$ \\
+    \bottomrule
+  \end{tabular}
+}
+  \begin{tablenotes}
+    \footnotesize
+    \item 注：$\hat{\beta}_i$ 为失球倾向（负值表示强防守，正值表示弱防守）；融合净实力定义为 $\hat{\alpha}_i - \hat{\beta}_i$；中立场预期净胜球为 $\exp(\hat{\mu}_0+\hat{\alpha}_i)-\exp(\hat{\mu}_0+\hat{\beta}_i)$。
+  \end{tablenotes}
+\end{table}
+
+\subsection{模块二：半马尔可夫司法监管裁决与处罚过程（SML-SP）}
+
+曼城的 2026--27 赛季降级风险几乎完全由 114/115 项财务违规裁决的后续司法与监管程序驱动。依据英超规则手册（Rule W.51/W.64 独立委员会量刑权、Rule B.6 会员驱逐条款）及英格兰足球联赛（EFL）章程，本文将曼城自 $t_0 = \text{2026年12月3日}$ 起的法律演化形式化为四阶段\textbf{半马尔可夫司法监管过程（SML-SP）}：
+
+\paragraph{阶段一：上诉委员会裁决（$A$）。}
+曼城于 2026 年 10 月 1 日提起上诉，由全新三人上诉委员会于 2026 年 12 月中旬开庭。英超规程严格限制上诉阶段引入新证据，仅审查法律适用错误、规则误读或明显不公，且不允许向国际体育仲裁法庭（CAS）申诉。记上诉结果 $A \in \{0:\text{维持原判},\; 1:\text{部分减轻},\; 2:\text{实质推翻}\}$，基准概率向量为 $\bm{\pi}_A = (0.72, 0.20, 0.08)$。
+
+\paragraph{阶段二：位相型司法停时与赛季截止门槛（$T_{\mathrm{total}}$ vs $T^*$）。}
+即便上诉失败，具体量刑仍需另行召开量刑听证会，且曼城可就量刑本身再次上诉，甚至依据英国《1996 年仲裁法》第 68 条（严重程序不公）向英格兰高等法院申请暂缓执行。记从 $t_0$ 至处罚最终具备执行效力的总耗时（天）为由独立 Gamma 驻留时间构成的位相型分布：
+\begin{equation}
+  T_{\mathrm{total}} = T_{\mathrm{appeal}} + T_{\mathrm{sanction}} + I_{\mathrm{sa}}\,T_{\mathrm{s\text{-}app}} + I_{\mathrm{HC}}\,T_{\mathrm{HC}},
+  \label{eq:stopping_time}
+\end{equation}
+其中 $T_{\mathrm{appeal}} \sim \mathrm{Gamma}(9.0, 5.6)$（均值 50.4 天，对应约 2027 年 1 月 23 日宣判）、$T_{\mathrm{sanction}} \sim \mathrm{Gamma}(5.5, 10.5)$（均值 57.8 天）、量刑上诉示性变量 $I_{\mathrm{sa}} \sim \mathrm{Bernoulli}(0.85)$ 对应 $T_{\mathrm{s\text{-}app}} \sim \mathrm{Gamma}(4.0, 12.5)$、高等法院暂缓示性变量 $I_{\mathrm{HC}} \sim \mathrm{Bernoulli}(p_{\mathrm{stay}})$ 对应 $T_{\mathrm{HC}} \sim \mathrm{Gamma}(3.0, 32.0)$。2026--27 赛季英超收官战为 2027 年 5 月 30 日，下赛季联赛席位注册与赛程编排的硬截止日设为 2027 年 6 月 10 日（即 $T^* = 189$ 天）。仅当 $\{A \neq 2\} \cap \{T_{\mathrm{total}} \le T^*\}$ 时，处罚方可在 2026--27 赛季生效；若 $T_{\mathrm{total}} > T^*$，处罚将顺延至 2027--28 赛季（基准情景下该顺延概率约为 35.9\%，与 Sky Bet 对“2027--28 赛季再扣分”开出的 11/8 赔率高度吻合）。
+
+\paragraph{阶段三：处罚模式混合机制与违规金额幂律缩放。}
+条件于 $A \in \{0,1\}$ 且 $T_{\mathrm{total}} \le T^*$，监管制裁在四种互斥模式中抽样：
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{模式 $M_1$（单赛季集中扣分）：}参考英超仅有的两宗 PSR 罚分判例——埃弗顿超支 1,950 万英镑经上诉最终扣 6 分、诺丁汉森林超支 3,450 万英镑（因配合调查获减免）扣 4 分，本文提出\textbf{次线性违规金额幂律缩放定律}来外推曼城逾 9 亿英镑、历时 9 季且叠加 34/35 项拒绝配合指控的扣分分布：
+  \begin{equation}
+    D \mid (M_1, A=0) = \mathrm{round}\!\left[ D_0 \left(\frac{B_{\mathrm{City}}}{B_{\mathrm{ref}}}\right)^{\kappa} M_{\mathrm{non\text{-}coop}} \cdot \varepsilon \right], \qquad \varepsilon \sim \mathrm{LogNormal}(0, \sigma_D^2),
+    \label{eq:power_law}
+  \end{equation}
+  其中 $D_0=6$、$B_{\mathrm{ref}}=19.5$、$B_{\mathrm{City}}=900$（倍比 $46.15\times$）。基准情景取次线性缩放指数 $\kappa = 0.52$（刻画多赛季累计违规的边际递增递减特征）、不配合调查及虚假合同加重系数 $M_{\mathrm{non\text{-}coop}}=1.35$ 与对数离散度 $\sigma_D = 0.24$，自然推导出中位罚分约 \textbf{59 分}（四分位距 48--73 分），与足球财务专家 Kieran Maguire（40--60 分）及体育法学界（50--80 分）的独立估值区间高度契合。若上诉部分减轻（$A=1$），则施加折减系数 0.54（中位约 32 分）。
+  \item \textbf{模式 $M_2$（跨赛季分期扣分）：}例如连续 3--4 个赛季每季扣除 12--24 分（旨在避免“一年英冠游”并长期削弱竞争力）。2026--27 首季扣分 $D \sim \mathrm{UniformInt}(12, 24)$，通常不足以令曼城在本季降级。
+  \item \textbf{模式 $M_3$（规则 B.6 会员驱逐与 EFL 准入分流）：}需经 75\% 以上（即至少 15/20 家）英超俱乐部特别决议通过。若遭驱逐，依据 EFL 规程新成员默认从第四级别英乙起步，唯有获 72 家 EFL 俱乐部多数投票方可直接特批入驻英冠。据此以概率 $q_{\mathrm{EFL}} = 0.65$ 分流至 \textbf{$M_{3a}$（直入英冠，触发德比必要条件）}，以 $1 - q_{\mathrm{EFL}} = 0.35$ 分流至 \textbf{$M_{3b}$（跌入英乙或更低级别，直接阻断 2027--28 英冠德比）}。
+  \item \textbf{模式 $M_4$（非降级制裁）：}巨额罚款、转会禁令、剥夺历史冠军头衔或缓期扣分，2026--27 赛季积分扣除为 0。
+\end{itemize}
+
+\paragraph{阶段四：状态依赖的裁决后士气与冬窗流失冲击。}
+鉴于上诉裁决预计落于 2027 年 1 月下旬（正值 2027 年 1 月 1 日至 2 月 1 日冬窗中后期），若上诉维持原判（$A=0$）或部分减轻（$A=1$），曼城在 $t > T_{\mathrm{appeal}}$ 之后的所有英超比赛将承受状态依赖的对数实力衰减 $\Delta_{\mathrm{City}} \sim \mathcal{N}(\mu_{\mathrm{exo}}, \sigma_{\mathrm{exo}}^2)$（基准 $A=0$ 时均值 $-0.14$、标准差 $0.08$），反映潜在核心离队潮与更衣室心理崩塌。表~\ref{tab:reg_scenarios} 汇总了三套监管情景参数，图~\ref{fig:reg_process} 展示了位相型司法停时密度与幂律罚分分布。
+
+\begin{table}[htbp]
+  \centering
+  \caption{SML-SP 半马尔可夫司法监管过程三套情景参数配置}
+  \label{tab:reg_scenarios}
+  \footnotesize
+  \setlength{\tabcolsep}{5.2pt}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+    \toprule
+    参数含义与符号 & 无罚分反事实 & 保守情景 & 基准情景 & 严厉情景 \\
+    \midrule
+    上诉维持原判 / 部分减轻 / 推翻 $(p_{\mathrm{up}}, p_{\mathrm{part}}, p_{\mathrm{over}})$ & (0, 0, 1.00) & (0.58, 0.27, 0.15) & (0.72, 0.20, 0.08) & (0.82, 0.14, 0.04) \\
+    高等法院第 68 条暂缓概率 $p_{\mathrm{stay}}$ & — & 0.45 & 0.30 & 0.18 \\
+    量刑再次上诉概率 $p_{\mathrm{sa}}$ & — & 0.85 & 0.85 & 0.75 \\
+    维持原判下模式分布 $(w_{M_1}, w_{M_2}, w_{M_3}, w_{M_4})$ & — & (0.52, 0.28, 0.06, 0.14) & (0.68, 0.16, 0.10, 0.06) & (0.76, 0.08, 0.14, 0.02) \\
+    幂律缩放指数 $\kappa$ / 加重系数 $M_{\mathrm{non\text{-}coop}}$ & — & 0.49 / 1.25 & 0.52 / 1.35 & 0.55 / 1.42 \\
+    EFL 特批直入英冠概率 $q_{\mathrm{EFL}}$ & — & 0.65 & 0.65 & 0.65 \\
+    裁决后士气/冬窗冲击均值 $\mu_{\mathrm{exo}}$ ($A=0$) & 0.00 & $-0.08$ & $-0.14$ & $-0.18$ \\
+    \bottomrule
+  \end{tabular}
+}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_regulatory_process.pdf}
+  \caption{SML-SP 半马尔可夫监管过程诊断：（a）三套情景下司法总耗时 $T_{\mathrm{total}}$ 的概率密度及 2027 年 6 月 10 日赛季注册截止线（$T^*=189$ 天）；（b）单赛季重扣模式 $M_1$ 下由幂律缩放定律生成的罚分分布与 50\% 降级临界点。}
+  \label{fig:reg_process}
+\end{figure}
+
+\subsection{模块三：全赛程耦合仿真、降级名额挤出定理与算法伪代码}
+
+在竞技演化层面，为捕捉赛季后半段真实的连胜/连败动量、伤病潮与波切蒂诺中途接手曼联后的战术磨合不确定性，每条仿真轨迹 $k \in \{1, \dots, N\}$ 均引入两项动态机制：
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{周度 AR(1) 潜在状态漂移：}在剩余 25 个比赛轮次 $r=14,\dots,38$ 边界处，各队状态偏移 $f_{i,r}^{(k)}$ 按平稳一阶自回归过程演化：
+  \begin{equation}
+    f_{i,r}^{(k)} = \phi\, f_{i,r-1}^{(k)} + \eta_{i,r}^{(k)}, \qquad \eta_{i,r}^{(k)} \stackrel{\mathrm{i.i.d.}}{\sim} \mathcal{N}(0, \sigma_\eta^2),
+  \end{equation}
+  取 $\phi = 0.88$、$\sigma_\eta = 0.045$，并对称分配至进攻（$+\frac{1}{2}f_{i,r}$）与防守（$-\frac{1}{2}f_{i,r}$）。
+  \item \textbf{波切蒂诺换帅机制转换（$\Delta_{\mathrm{mgr}}$）：}2026 年 11 月 18 日波切蒂诺上任仅历三战，其真实执教适配效果存在显著双向不确定性。将其建模为轨迹级随机效应 $\Delta_{\mathrm{mgr}}^{(k)} \sim \mathcal{N}(\mu_{\mathrm{mgr}}, \sigma_{\mathrm{mgr}}^2)$（基准 $\mu_{\mathrm{mgr}} = +0.03$ 反映轻微执教反弹均值，$\sigma_{\mathrm{mgr}} = 0.11$ 保留持续崩盘与强势反弹的双侧尾部）。
+\end{enumerate}
+
+尤为关键的是，本模型显式揭示了英超固定 3 名额降级制度下的组合负相关性。下面以命题形式给出严格刻画：
+
+\begin{proposition}[降级名额挤出不等式与独立性正向偏差定理]
+设英超 20 支俱乐部按最终积分与净胜球降序排列，最后 $K=3$ 名降入英冠。记 $S_i$ 为俱乐部 $i$ 未受外生监管冲击时的竞技最终得分，并假设强队 $\MCI$ 几乎必然不发生纯竞技降级（$\Prob(R_{\MCI}^{(0)} \ge 18) \approx 0$）。当外生监管事件 $E_{\mathrm{reg}}$ 将 $\MCI$ 强制压入后三名（占据 1 个降级名额）且不恶化 $\MUN$ 的净得分分布时：
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
+  \item \textbf{条件降级概率严格收缩：}令 $S_{(m)}^{-\MCI}$ 表示除曼城外其余 19 队中的第 $m$ 低分（顺序统计量）。曼联在无监管冲击下降级等价于 $\{S_{\MUN} \le S_{(3)}^{-\MCI}\}$，而在 $E_{\mathrm{reg}}$ 发生下降级等价于 $\{S_{\MUN} \le S_{(2)}^{-\MCI}\}$。由于 $S_{(2)}^{-\MCI} \le S_{(3)}^{-\MCI}$ 处处成立，必有：
+  \begin{equation}
+    \Prob\big(L_{\MUN}=\Champ \mid E_{\mathrm{reg}}\big) \;<\; \Prob\big(L_{\MUN}=\Champ \mid E_{\mathrm{reg}}^c\big),
+  \end{equation}
+  且在底端竞争者实力近似对称的极限下，挤出因子趋近于组合基准值 $\kappa_{\mathrm{crowd}} \triangleq \frac{\Prob(L_{\MUN}=\Champ \mid L_{\MCI}=\Champ)}{\Prob(L_{\MUN}=\Champ \mid L_{\MCI}=\PL)} \approx \frac{K-1}{K} = \frac{2}{3}$；当 $\MUN$ 实力略优于垫底球队（尾部竞争集中于第 18 名临界带）时，由于第 18 名被移除的边际拯救效应更大，还将进一步满足 $\kappa_{\mathrm{crowd}} < 2/3$。
+  \item \textbf{朴素独立乘积系统性高估：}只要 $\Prob(L_{\MCI}=\Champ) \in (0,1)$，将两队边缘降级概率直接相乘必然严格高估真实联合概率，即独立性偏差比满足：
+  \begin{equation}
+    \mathrm{IBR} \;\triangleq\; \frac{\Prob(L_{\MCI}=\Champ)\cdot \Prob(L_{\MUN}=\Champ)}{\Prob(\Derby)}
+    \;=\; \frac{p_{\MCI}\kappa_{\mathrm{crowd}} + (1 - p_{\MCI})}{\kappa_{\mathrm{crowd}}} \;>\; 1.
+    \label{eq:ibr}
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+在任意同一随机赛果实现 $\omega$ 上，外生扣分或驱逐仅降低曼城积分而不改变其余 19 支球队彼此的相对名次。记曼联在其余 19 队中的倒数名次为 $r_{-\MCI}(\omega) \in \{1,\dots,19\}$（$r_{-\MCI}=1$ 为最差）。无制裁时曼城排名前 17 位，故曼联降级当且仅当 $r_{-\MCI}(\omega) \le 3$；当曼城受制裁跌至第 20 位时，曼联总排名上升一位，降级当且仅当 $r_{-\MCI}(\omega) \le 2$。事件 $\{r_{-\MCI} \le 2\} \subsetneq \{r_{-\MCI} \le 3\}$，且由于 $\{r_{-\MCI} = 3\}$（即在其余 19 队中恰排倒数第 3）具有严格正概率，立得 $\Prob(L_{\MUN}=\Champ \mid E_{\mathrm{reg}}) < \Prob(L_{\MUN}=\Champ \mid E_{\mathrm{reg}}^c)$。再由全概率公式 $\Prob(L_{\MUN}=\Champ) = p_{\MCI} p_{\MUN\mid\MCI} + (1-p_{\MCI}) p_{\MUN\mid\PL}$ 代入 $\mathrm{IBR} = \frac{p_{\MCI}\Prob(L_{\MUN}=\Champ)}{p_{\MCI}p_{\MUN\mid\MCI}}$，消去 $p_{\MCI}$ 即得式~\eqref{eq:ibr}，由 $\kappa_{\mathrm{crowd}} < 1$ 立证 $\mathrm{IBR} > 1$。
+\end{proof}
+
+完整的 HMDS-JRLM 联合耦合仿真流程总结于算法~\ref{alg:hmds_jrlm}。
+
+\begin{algorithm}[htbp]
+  \caption{HMDS-JRLM 竞技—制度全赛程耦合蒙特卡洛仿真算法}
+  \label{alg:hmds_jrlm}
+  \small
+  \begin{algorithmic}[1]
+    \Require 历史赛季 $\mathcal{D}_{25/26}^{\PL}, \mathcal{D}_{25/26}^{\Champ}$；当季已赛 129 场 $\mathcal{D}_{26/27}^{\mathrm{played}}$（含 xG 与 Betfair 闭盘赔率）；精确剩余 251 场赛程 $\mathcal{S}_{\mathrm{rem}}$；监管配置 $\Theta_{\mathrm{reg}}$；仿真次数 $N=100{,}000$。
+    \Ensure 联合事件概率 $\hat{p}_{\mathrm{Derby}}$、挤出因子 $\hat{\kappa}_{\mathrm{crowd}}$、独立性偏差比 $\widehat{\mathrm{IBR}}$ 及全部 20 队后验积分分布。
+    \State \textbf{阶段 I（三通道潜实力估计）：}拟合通道 A 先验 $(\bm{\alpha}^{(A)}, \bm{\beta}^{(A)})$；对 129 场 Betfair 赔率执行 Shin 去水；极小化联合目标函数~\eqref{eq:joint_obj} 得 $\hat{\bm{\theta}}$，并通过数值中心差分 Hessian 矩阵求取拉普拉斯后验协方差 $\hat{\bm{\Sigma}} = \hat{\mathbf{H}}^{-1}$。
+    \For{$k = 1$ to $N$} \Comment{全向量化并行执行}
+      \State 抽取后验实力参数 $\bm{u}^{(k)} \sim \mathcal{N}(\hat{\bm{u}}, c^2\hat{\bm{\Sigma}})$ 及曼联换帅冲击 $\Delta_{\mathrm{mgr}}^{(k)} \sim \mathcal{N}(\mu_{\mathrm{mgr}}, \sigma_{\mathrm{mgr}}^2)$。
+      \State 依 SML-SP 抽取曼城司法轨迹 $(A^{(k)}, T_{\mathrm{app}}^{(k)}, T_{\mathrm{total}}^{(k)}, M^{(k)}, D^{(k)}, \Delta_{\mathrm{City}}^{(k)})$。
+      \State 初始化各队第 13 轮实测积分、进失球及周度状态偏移 $f_{i,13}^{(k)} \gets 0$。
+      \For{剩余轮次 $r = 14$ to $38$}
+        \State 更新状态漂移 $f_{i,r}^{(k)} \gets \phi f_{i,r-1}^{(k)} + \eta_{i,r}^{(k)}$。
+        \For{轮次 $r$ 内每场真实对阵 $(h, a, t_m) \in \mathcal{S}_{\mathrm{rem}}^{(r)}$}
+          \State 若 $h=i_{\MCI}$ 或 $a=i_{\MCI}$ 且 $t_m - t_0 \ge T_{\mathrm{app}}^{(k)}$，施加裁决后士气/冬窗流失冲击 $\Delta_{\mathrm{City}}^{(k)}$。
+          \State 计算期望进球率 $(\lambda_m^{(k)}, \mu_m^{(k)})$ 并依 Dixon--Coles 双变量修正分布抽取精确比分 $(g_h, g_a)$。
+          \State 更新两队累计积分、总进球与总失球。
+        \EndFor
+      \EndFor
+      \State 若 $T_{\mathrm{total}}^{(k)} \le T^*$，对曼城施加扣分 $D^{(k)}$ 或规则 B.6 驱逐标记；按“积分 $\to$ 净胜球 $\to$ 总进球”精确排序得最终名次 $R_i^{(k)}$。
+      \State 判定 2027--28 联赛归属：$L_{\MUN}^{(k)}=\Champ \iff R_{\MUN}^{(k)} \ge 18$；$L_{\MCI}^{(k)}=\Champ \iff (M^{(k)}=M_{3a}) \lor (R_{\MCI}^{(k)} \ge 18 \land M^{(k)} \neq M_{3b})$。
+    \EndFor
+    \State 汇总 $\hat{p}_{\mathrm{Derby}} = \frac{1}{N}\sum_{k=1}^N \mathbb{I}(L_{\MCI}^{(k)}=\Champ \land L_{\MUN}^{(k)}=\Champ)$、$\hat{\kappa}_{\mathrm{crowd}}$ 及 $\widehat{\mathrm{IBR}}$。
+  \end{algorithmic}
+\end{algorithm}

@@ -1,0 +1,144 @@
+\documentclass[10pt,a4paper]{article}
+
+% ======================== 中文排版与字体 ========================
+\usepackage[UTF8,heading=true,scheme=chinese,fontset=none]{ctex}
+\setCJKmainfont[AutoFakeBold=2.0,AutoFakeSlant=0.2]{Noto Serif CJK SC}
+\setCJKsansfont[AutoFakeBold=2.0]{Noto Sans CJK SC}
+\setCJKmonofont{Noto Sans Mono CJK TC}
+\setmainfont{TeX Gyre Termes}
+\setsansfont{TeX Gyre Heros}
+\setmonofont{Latin Modern Mono}
+
+% ======================== 版面与页眉页脚 ========================
+\usepackage[top=2.0cm,bottom=2.0cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\color{slate}\textsf{制度冲击与竞技衰减耦合下的极端事件概率建模（HMDS-JRLM）}}
+\fancyhead[R]{\footnotesize\color{slate}\textsf{2027-28赛季英冠曼市德比概率测算}}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ======================== 数学、定理、算法与表格 ========================
+\usepackage{amsmath,amssymb,amsthm,bm,mathtools}
+\usepackage{booktabs,multirow,array,tabularx,threeparttable}
+\usepackage{graphicx,float,caption,subcaption}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{algorithm,algpseudocode}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=tealcol,urlcolor=navy]{hyperref}
+
+% 自定义学术配色
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{mured}{HTML}{C8102E}
+\definecolor{mcsky}{HTML}{2E86C1}
+\definecolor{tealcol}{HTML}{148F77}
+\definecolor{slate}{HTML}{5D6D7E}
+\definecolor{boxbg}{HTML}{F4F6F8}
+\definecolor{warnbg}{HTML}{FDEDEC}
+
+% 定理与定义环境
+\newtheoremstyle{zhstyle}{5pt}{5pt}{\normalfont}{}{\bfseries\color{navy}}{：}{0.4em}{}
+\theoremstyle{zhstyle}
+\newtheorem{definition}{定义}
+\newtheorem{proposition}{命题}
+\newtheorem{remark}{注记}
+
+% 标题格式
+\ctexset{
+  section = {
+    format = \large\bfseries\color{navy},
+    name = {,、},
+    number = \chinese{section},
+    beforeskip = 11pt plus 3pt minus 2pt,
+    afterskip = 4pt plus 1pt,
+  },
+  subsection = {
+    format = \normalsize\bfseries\color{navy!88!black},
+    beforeskip = 8pt plus 2pt minus 1pt,
+    afterskip = 3pt plus 1pt,
+  },
+  subsubsection = {
+    format = \small\bfseries\color{slate!90!black},
+    beforeskip = 5pt plus 1pt minus 1pt,
+    afterskip = 2pt,
+  }
+}
+
+% 算法环境汉化
+\floatname{algorithm}{算法}
+\renewcommand{\algorithmicrequire}{\textbf{输入：}}
+\renewcommand{\algorithmicensure}{\textbf{输出：}}
+
+% 优化浮动体比例，避免大段留白
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+% 图表标题样式
+\captionsetup{font={footnotesize,sf},labelfont={bf,color=navy},skip=4pt}
+\linespread{1.15}
+\setlength{\parskip}{2pt}
+
+% 便捷宏
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Derby}{\mathcal{E}_{\mathrm{Derby}}}
+\newcommand{\Champ}{\mathrm{Champ}}
+\newcommand{\PL}{\mathrm{PL}}
+\newcommand{\MCI}{\mathrm{MCI}}
+\newcommand{\MUN}{\mathrm{MUN}}
+
+\begin{document}
+
+% ======================== 标题与摘要 ========================
+\thispagestyle{plain}
+\begin{center}
+  {\Large\bfseries\color{navy} 制度冲击与竞技衰减耦合下的极端事件概率建模：\\[3pt]
+  基于 HMDS-JRLM 算法的 2027-28 赛季英冠曼市德比概率测算}
+
+  \vspace{5pt}
+  {\normalsize\sffamily Probabilistic Modeling of Coupled Regulatory Shocks and Sporting Decline:\\
+  Forecasting the 2027--28 EFL Championship Manchester Derby via HMDS-JRLM}
+
+  \vspace{6pt}
+  {\small 量化体育与随机系统研究组 \quad （数据截面：2026年12月3日）}
+\end{center}
+
+\vspace{2pt}
+\noindent\fcolorbox{navy!30}{boxbg}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}
+  \footnotesize
+  \textbf{\color{navy}摘要：}截至 2026 年 12 月 3 日（2026-27 赛季英超第 13 轮后），英格兰足坛罕见地同时呈现两股反向叠加的极端风险：一方面，曼彻斯特联队（曼联）前 13 轮仅取 1 胜 5 平 7 负积 8 分深陷降级区（第 19 名），经历赛季中段换帅波切蒂诺仍未止颓；另一方面，曼彻斯特城队（曼城）虽在球场上高居积分榜第 2 名（26 分），却于 2026 年 9 月 29 日被英超独立委员会裁定 115 项财务违规指控中的 114 项成立（涉案虚假赞助与成本隐匿逾 9 亿英镑），目前正处于上诉与量刑待决阶段。本文针对“2027-28 赛季在英冠联赛（EFL Championship）上演曼市德比”这一罕见联合事件，设计了一套原创的\textbf{层次化多通道动态实力与制度—竞技联合耦合模型（HMDS-JRLM）}。该算法将三通道动态潜实力估计器（DC-xGM，融合上赛季英超/英冠经验贝叶斯先验、当季时间衰减进球与逐场预期进球 xG 复合似然及 Betfair 交易所闭盘赔率 Shin 去水投影）与四阶段半马尔可夫司法监管过程（SML-SP，显式刻画上诉裁决、位相型司法停时与赛季注册截止竞争、基于埃弗顿/森林判例校准的幂律罚分缩放及规则 B.6 驱逐后的 EFL 准入分流）深度耦合，在精确剩余 251 场真实赛程上执行 $N=100{,}000$ 次全赛程蒙特卡洛仿真。
+
+  实证结果表明：（1）在基准监管情景下，2027-28 赛季英冠曼市德比的发生概率为 \textbf{5.43\%}（95\% 蒙特卡洛误差 $\pm 0.14\%$，对应公平十进制赔率 18.4 倍），保守情景与严厉情景分别为 \textbf{2.34\%}（公平赔率 42.8 倍）与 \textbf{8.44\%}（公平赔率 11.9 倍），而无罚分反事实情景下趋近于 0；（2）本文首次在理论上证明并在实证中量化了\textbf{降级名额挤出效应（Relegation-Slot Crowding Effect）}：由于英超固定仅有 3 个降级名额，当曼城因重扣或驱逐被迫占据 1 个名额时，第 17 名保级线均值由 36.87 分下降 2.70 分至 34.16 分（$d\ge 70$），曼联的条件降级概率由 24.95\% 骤降至 15.65\%（挤出因子 $\kappa_{\mathrm{crowd}} = 0.627$），导致将两队边缘降级概率直接相乘的朴素独立估计系统性高估联合概率约 38.0\%（独立性偏差比 $\mathrm{IBR} = 1.380$）；（3）二阶贝叶斯认知不确定性分析（120 万条嵌套轨迹）给出后验中位数 \textbf{5.08\%}、均值 \textbf{5.54\%} 及 90\% 认知可信区间 \textbf{[3.06\%, 8.99\%]}，一阶 Sobol 方差分解揭示波切蒂诺换帅净效应（68.5\%）与曼城上诉维持/暂缓执行/罚分模式参数合计贡献逾 95\% 的认知方差；（4）跨 9 个历史赛季（2017--2026，2,250 场样本外比赛）的滚动回测表明，HMDS 多通道框架在 RPS（0.2056）、降级 Brier 得分（0.0703）与降级 ROC-AUC（0.9395）上全面优于纯进球 Dixon-Coles、先验+进球模型及场均积分基准。研究结果同时从数学上解释了威廉希尔（40/1，隐含概率 2.44\%）等博彩机构对“双双降级”盘口大幅折价的内在机制。
+
+  \vspace{3pt}
+  \textbf{\color{navy}关键词：}曼市德比；英冠联赛；Dixon-Coles 扩展模型；预期进球（xG）；半马尔可夫司法过程；降级名额挤出效应；蒙特卡洛耦合仿真
+\end{minipage}}
+
+\vspace{5pt}
+\noindent{\footnotesize\textbf{\color{navy}Abstract:} As of December 3, 2026 (following Matchweek 13 of the 2026--27 Premier League), English football confronts an unprecedented convergence of sporting collapse and regulatory shock: Manchester United sit 19th in the relegation zone on 8 points despite appointing Mauricio Pochettino, while Manchester City---second on the pitch with 26 points---were found guilty on 29 September 2026 of 114 of 115 Premier League financial breaches involving over \pounds 900 million in disguised funding and are awaiting appeal and sanction adjudication. We introduce the \textbf{Hierarchical Multi-Channel Dynamic Strength and Joint Regulatory--League Model (HMDS-JRLM)} to estimate the probability of a Manchester Derby occurring in the 2027--28 EFL Championship. Combining a three-channel Bayesian Dixon--Coles strength estimator (fusing prior-season Premier League/Championship anchors, time-decayed match-level goals and expected goals, and Shin-devigged Betfair Exchange closing odds) with a four-stage Semi-Markov Legal--Regulatory Sanction Process (SML-SP) across all 251 remaining fixtures ($N=100{,}000$ coupled trajectories), we estimate a baseline Championship Derby probability of \textbf{5.43\%} (Conservative: \textbf{2.34\%}; Aggressive: \textbf{8.44\%}; No-Sanction counterfactual: $<0.01\%$; second-order Bayesian 90\% epistemic credible interval: \textbf{[3.06\%, 8.99\%]}). Crucially, we prove and empirically quantify a strong \textbf{Relegation-Slot Crowding Effect}: when sanctions force Manchester City into one of the three relegation slots, Manchester United's conditional relegation probability falls from 24.95\% to 15.65\% ($\kappa_{\mathrm{crowd}} = 0.627$), causing naive independence products to overestimate the joint derby probability by 38.0\% ($\mathrm{IBR}=1.380$). A nine-season out-of-sample backtest (2017--2026; 2,250 matches) confirms that HMDS outperforms all benchmark models across match RPS (0.2056), relegation Brier score (0.0703), and ROC-AUC (0.9395).}
+
+\vspace{2pt}
+\noindent{\footnotesize\textbf{\color{navy}Keywords:} Manchester Derby; EFL Championship; Multi-Channel Dixon--Coles; Expected Goals (xG); Semi-Markov Regulatory Process; Relegation-Slot Crowding; Coupled Monte Carlo Simulation}
+
+\vspace{4pt}
+\noindent\rule{\textwidth}{0.5pt}
+
+% ======================== 各章节内容 ========================
+\input{sections/sec1_intro}
+\input{sections/sec2_data}
+\input{sections/sec3_methodology}
+\input{sections/sec4_results}
+\input{sections/sec5_validation}
+\input{sections/sec6_conclusion}
+
+\end{document}

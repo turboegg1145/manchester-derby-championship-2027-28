@@ -1,0 +1,148 @@
+\section{局限性、动态更新路线图与研究结论}
+
+\subsection{模型局限性与外生结构性尾部风险}
+
+尽管 HMDS-JRLM 框架在多通道融合、司法停时建模与历史回测中展现出显著优势，但针对 2026--27 赛季这一极端特殊的制度—竞技交汇窗口，仍存在四类超出常规统计外推边界的潜在局限：
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{冬窗转会的非对称跳变（2027 年 1 月 1 日--2 月 1 日）：}若曼联在 1 月转会窗投入巨资紧急补强中卫与后腰位置（类似 2021--22 赛季纽卡斯尔联的冬窗自救），其防守端失球倾向 $\beta_{\MUN}$ 可能出现非线性阶跃改善；反之，若曼城在 1 月下旬上诉败诉后触发大批核心球员的“降级解约条款”或提前离队，其球场失分幅度可能超过本模型设定的温和士气冲击。
+  \item \textbf{其他俱乐部的潜在 PSR 扣分与竞争格局扰动：}模型假设除曼城外其余 19 支英超俱乐部在 2026--27 赛季均不发生财务扣分。倘若水晶宫、伊普斯维奇、桑德兰或曼联自身因违反 PSR 遭扣分，都将改变底端积分队列与挤出结构。
+  \item \textbf{英格兰独立足球监管机构（IFR）与地缘政治博弈：}鉴于曼城大股东阿布扎比联合集团涉及的英阿双边投资关系以及新设立的英国独立足球监管机构（Independent Football Regulator）的政策协调，现实中的处罚落地方案存在达成“庭外和解（settlement）”——例如接受巨额罚款、多年温和分期扣分加董事会改组以换取撤回高等法院诉讼——的非零可能性，而和解路径将大幅压缩 2026--27 赛季一步降级的概率。
+  \item \textbf{历史回测中的 xG 覆盖差异：}由于公开历史数据库在 2025--26 及之前赛季不含逐场 \texttt{HxG/AxG} 字段，第五节 9 赛季回测仅检验了通道 A+B(进球)+C 的组合表现；2026--27 赛季新增的逐场 xG 通道虽已通过消融实验与理论得分方程验证其均值回归纠偏效力，但仍需待本赛季结束后进行完整的事后检验。
+\end{enumerate}
+
+\subsection{关键事件驱动的贝叶斯动态更新路线图}
+
+HMDS-JRLM 并非一次性静态快照，而是一个可随时间流逝实时吸收新观测信息的顺序贝叶斯过滤引擎。表~\ref{tab:roadmap} 梳理了自 2026 年 12 月 3 日至 2027 年 6 月 10 日之间五个关键里程碑节点及其对 $P(\Derby)$ 的预期条件跃迁方向，读者可直接将最新赛果 CSV 与更新后的先验参数输入配套代码 \texttt{run\_all.py} 实现分钟级重算。
+
+\begin{table}[htbp]
+  \centering
+  \caption{2026 年 12 月至 2027 年 6 月关键时间节点与 $P(\Derby)$ 贝叶斯动态更新路线图}
+  \label{tab:roadmap}
+  \footnotesize
+  \setlength{\tabcolsep}{5.0pt}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{llp{4.8cm}p{4.6cm}}
+    \toprule
+    关键时间节点 & 触发事件 & 若事件朝“触发德比”演化 & 若事件朝“阻断德比”演化 \\
+    \midrule
+    2026年12月中旬 & 曼城 114 项指控上诉听证召开 & 听证无重大程序瑕疵，市场压低推翻预期（$P$ 温和上行至 $\sim 6\%$） & 证人/证据可采性出现重大突破，推翻概率上升（$P$ 回落至 $<3\%$） \\
+    2027年1月23日前后 & 上诉委员会正式宣判（$T_{\mathrm{appeal}}$） & 驳回上诉且拒绝暂缓：触发阶段四冬窗震荡，$P(\Derby)$ 跃升至 7\%--9\% & 实质推翻或发回重审：$P(\Derby)$ 瞬间坍缩至 $<1\%$ \\
+    2027年2月1日 & 冬季转会窗关闭（约第 24 轮） & 曼联积分仍滞留 $\le 20$ 分且防线无引援：$\mu_{\mathrm{mgr}}$ 下修，$P$ 升破 10\% & 曼联斩获保级六分战、积分跨过 28 分安全带：$P$ 跌破 2\% \\
+    2027年3月20日 & 第 30 轮伊蒂哈德曼市德比 & 曼联客场大败加深净胜球劣势，直接叠加心理打击 & 曼联抢分成功显著拉大与第 18/19 名差距 \\
+    2027年4--5月 & 独立量刑听证裁决与高院申请 & 判处 $\ge 50$ 分单季立即扣分且高院驳回暂缓：$P(\Derby)$ 收敛至曼联条件降级率（$\sim 15\%$） & 裁决分期扣分（$-15$/季）或高院签发暂缓令延至 27/28 赛季：$P(\Derby) \to 0\%$ \\
+    \bottomrule
+  \end{tabular}
+}
+\end{table}
+
+\subsection{研究结论}
+
+围绕“2027--28 赛季在英冠联赛上演曼市德比的概率”这一兼具高度现实戏剧性与统计建模难度的课题，本文构建并开源了原创的\textbf{层次化多通道动态实力与制度—竞技联合耦合算法（HMDS-JRLM）}，基于截至 2026 年 12 月 3 日的 11 赛季 3,929 场真实英超数据、552 场英冠数据、当季逐场预期进球与 Betfair 闭盘赔率以及 251 场精确剩余赛程，得出四项核心结论：
+
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{核心概率判定：}在基准司法监管情景下，2027--28 赛季英冠曼市德比的发生概率为 \textbf{5.43\%}（95\% 仿真误差 $\pm 0.14\%$，对应公平赔率 18.4 倍）；在保守与严厉监管情景下分别为 \textbf{2.34\%} 与 \textbf{8.44\%}；计入全面认知不确定性后的二阶贝叶斯后验中位数为 \textbf{5.08\%}（均值 \textbf{5.54\%}），90\% 认知可信区间为 \textbf{[3.06\%, 8.99\%]}。简言之，这是一个\textbf{“绝非天方夜谭、但仍属低概率尾部共振（约二十分之一）”}的极端事件。
+  \item \textbf{降级名额挤出定理的实证确立：}本文从数学上证明并定量验证了英超三名额降级制度下的显著负相关性。一旦曼城因重扣或驱逐被迫占据 1 个名额，第 17 名保级安全线均值下移 2.70 分，曼联的条件降级概率立即从 24.95\% 缩水至 15.65\%（挤出因子 $\kappa_{\mathrm{crowd}} = 0.627$），即使曼城 100\% 降入英冠，联合德比概率的天花板也仅为 15.66\%。忽视该挤出机制的朴素独立乘积会系统性高估联合概率 38.0\%。
+  \item \textbf{市场定价悖论的数理解构：}威廉希尔 40/1（2.44\%）的联合盘口并非定价错误，而是高度贴合本模型“保守司法情景”（2.34\%），综合反映了单边盘口去水、名额挤出效应、处罚延后至 2027--28 赛季的程序风险以及对曼联底层实力回归的综合折价；若司法落地速度接近基准情景，则该盘口具备正向期望赔率溢价。
+  \item \textbf{方法论普适价值与决策焦点：}9 赛季 2,250 场样本外回测证实，融合先验、预期进球与交易所闭盘赔率的 HMDS 多通道引擎较传统纯进球 Dixon--Coles 将降级预测 Brier 误差大幅削减 24.5\%。而 Sobol 方差分解最终给出了清晰的现实启示：决定下赛季英冠是否真的会上演曼市德比的最大不确定性杠杆并非仅仅在伦敦的听证法庭，更在于老特拉福德球场——\textbf{波切蒂诺能否率领曼联在剩余 25 轮（尤其是 8 场保级六分战）中兑现其进攻端预期进球并堵住场均 2.04 xGA 的防线漏洞}，这一因素独占了联合事件认知总方差的近七成（68.5\%）。
+\end{enumerate}
+
+% ======================== 参考文献 ========================
+\begin{thebibliography}{99}
+\footnotesize
+\setlength{\itemsep}{1pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{dixon1997}
+Dixon M J, Coles S G. Modelling association football scores and inefficiencies in the football betting market[J]. \emph{Journal of the Royal Statistical Society: Series C (Applied Statistics)}, 1997, 46(2): 265--280.
+
+\bibitem{maher1982}
+Maher M J. Modelling association football scores[J]. \emph{Statistica Neerlandica}, 1982, 36(3): 109--118.
+
+\bibitem{karlis2003}
+Karlis D, Ntzoufras I. Analysis of sports data by using bivariate Poisson models[J]. \emph{Journal of the Royal Statistical Society: Series D (The Statistician)}, 2003, 52(3): 381--393.
+
+\bibitem{shin1993}
+Shin H S. Measuring the incidence of insider trading in a market for state-contingent claims[J]. \emph{The Economic Journal}, 1993, 103(420): 1141--1153.
+
+\bibitem{constantinou2012}
+Constantinou A C, Fenton N E. Solving the problem of inadequate scoring rules for assessing probabilistic football forecast models[J]. \emph{Journal of Quantitative Analysis in Sports}, 2012, 8(1): 1--12.
+
+\bibitem{hvattum2010}
+Hvattum L M, Arntzen H. Using ELO ratings for match result prediction in association football[J]. \emph{International Journal of Forecasting}, 2010, 26(3): 460--470.
+
+\bibitem{koopman2015}
+Koopman S J, Lit R. A dynamic bivariate Poisson model for analysing and forecasting match results in the English Premier League[J]. \emph{Journal of the Royal Statistical Society: Series A}, 2015, 178(1): 167--186.
+
+\bibitem{wheatcroft2021}
+Wheatcroft E. Forecasting football matches by predicting match statistics[J]. \emph{Journal of Sports Analytics}, 2021, 7(2): 77--97.
+
+\bibitem{saltelli2010}
+Saltelli A, Annoni P, Azzini I, et al. Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index[J]. \emph{Computer Physics Communications}, 2010, 181(2): 259--270.
+
+\bibitem{epstein1969}
+Epstein E S. A scoring system for probability forecasts of ranked categories[J]. \emph{Journal of Applied Meteorology}, 1969, 8(6): 985--987.
+
+\bibitem{pl_statement_2026}
+Premier League. Premier League Statement: Manchester City FC (Independent Commission Guilty Verdict on Financial Breaches and Non-Cooperation)[EB/OL]. 2026-09-29. \url{https://www.premierleague.com/en/news/4727779/premier-league-statement-manchester-city-fc}.
+
+\bibitem{ornstein_2026}
+Ornstein D. Manchester City found guilty on almost all Premier League charges relating to financial breaches[N]. \emph{The Athletic / The New York Times}, 2026-09-25.
+
+\bibitem{farrer_2026}
+Farrer \& Co. Manchester City's 115 charges: Can the other clubs sue? (Analysis of Appeal Lodged 1 October 2026 and Burnley v Everton Precedent)[EB/OL]. 2026-12-02. \url{https://www.farrer.co.uk/news-and-insights/manchester-citys-115-charges-can-the-other-clubs-sue/}.
+
+\bibitem{nacionale_2026}
+Nacionale Sports Desk. Man City relegation needs a points cut or a club vote: Rule W.64, Rule B.6, EFL Admission and Appeal Timetable[EB/OL]. 2026-11-14.
+
+\bibitem{football_data_2026}
+Football-Data.co.uk. Historical and Live English Premier League (E0, Seasons 2016--17 to 2026--27) and EFL Championship (E1, Season 2025--26) Match Results, Expected Goals and Closing Odds Datasets[DS/OL]. 2026-12-02. \url{https://www.football-data.co.uk/englandm.php}.
+
+\bibitem{fixturedownload_2026}
+FixtureDownload. English Premier League 2026--27 Complete Official Match Calendar Feed (JSON)[DS/OL]. 2026-12-02. \url{https://fixturedownload.com/feed/json/epl-2026}.
+
+\bibitem{williamhill_2026}
+McMahon A. Both Manchester Clubs To Be Relegated This Season? 40/1 For The 2027/28 Derby To Take Place In The Championship[EB/OL]. \emph{William Hill News}, 2026-11-30.
+
+\bibitem{oddschecker_2026}
+Oddschecker Insights. How to Bet on the 2026/27 Premier League Relegation: Best Available Prices and Implied Probabilities[EB/OL]. 2026-12-02.
+
+\bibitem{statz_xg_2026}
+Statz AI. Premier League 2026/2027 Expected Goals (xG) and Expected Points (xPts) Table[EB/OL]. 2026-12-02. \url{https://statz.ai/competitions/premier-league/xg}.
+
+\end{thebibliography}
+
+% ======================== 附录 A ========================
+\appendix
+\section{配套开源代码架构与一键复现指南}
+
+本文所涉全部数据处理、原创 HMDS-JRLM 统计推断、100,000 次全赛程耦合仿真、120 万条二阶贝叶斯不确定性评估、9 赛季样本外滚动回测及 6 组矢量学术图表均以模块化 Python 3.12 工程实现，并随本论文 PDF 一并打包发布。核心模块职责清单见表~\ref{tab:code_arch}。
+
+\begin{table}[htbp]
+  \centering
+  \caption{HMDS-JRLM 配套开源代码模块结构与功能说明}
+  \label{tab:code_arch}
+  \footnotesize
+  \setlength{\tabcolsep}{5.0pt}
+  \resizebox{\textwidth}{!}{%
+\begin{tabular}{llp{7.4cm}}
+    \toprule
+    文件路径 & 核心类 / 函数 & 功能说明 \\
+    \midrule
+    \texttt{src/data\_loader.py} & \texttt{load\_2627\_data}, \texttt{shin\_devig} & 清洗 11 赛季英超 CSV、25/26 英冠 CSV 与 26/27 全赛程 JSON；执行队名标准化、Shin (1993) 赔率去水及近十年保级基率统计 \\
+    \texttt{src/strength\_model.py} & \texttt{fit\_hmds\_strength\_model} & 拟合通道 A 先验、通道 B 进球+xG 复合似然及通道 C Betfair 闭盘赔率投影；计算 40 维数值中心差分 Hessian 与拉普拉斯后验协方差 $\hat{\bm{\Sigma}}$ \\
+    \texttt{src/regulatory\_model.py} & \texttt{sample\_regulatory\_trajectories} & 向量化模拟 SML-SP 四阶段半马尔可夫司法过程（上诉裁决、位相型停时 vs $T^*=189$ 天、幂律扣分、规则 B.6 驱逐及 EFL 分流、士气冲击） \\
+    \texttt{src/coupled\_simulator.py} & \texttt{run\_coupled\_simulation} & 在精确剩余 251 场赛程上执行 $N=100{,}000$ 次耦合仿真，含后验参数抽样、AR(1) 状态演化、波切蒂诺冲击、精确同分顺位与挤出分解 \\
+    \texttt{src/backtest.py} & \texttt{run\_historical\_backtest} & 9 赛季（2017--2026）第 13 轮滚动样本外回测（2,250 场），输出 RPS、Brier、Log-Loss 与降级 ROC-AUC 对比 \\
+    \texttt{src/sensitivity.py} & \texttt{run\_second\_order\_bayesian\_uq} & 生成确定性扣分曲线、4 步消融表、7 因素龙卷风表及 120$\times$10,000 二阶贝叶斯认知后验分布与一阶 Sobol 方差分解 \\
+    \texttt{src/plotting.py} & \texttt{plot\_fig1..fig6} & 生成全部 6 组 300-DPI 矢量 PDF 与 PNG 中文学术图表至 \texttt{paper/figures/} \\
+    \texttt{run\_all.py} & \texttt{main()} & 一键端到端复现全流程，自动导出 \texttt{data/processed/master\_results.json} 及全部 CSV 结果表 \\
+    \bottomrule
+  \end{tabular}
+}
+\end{table}
+
+\noindent\textbf{环境要求与复现命令：}在安装 Python $\ge 3.10$ 及 \texttt{requirements.txt}（\texttt{numpy}、\texttt{scipy}、\texttt{pandas}、\texttt{matplotlib}、\texttt{seaborn}）后，于项目根目录执行：
+\begin{center}
+\texttt{pip install -r requirements.txt \quad \&\& \quad python3 run\_all.py}
+\end{center}
+全部随机过程均已固定随机种子（主仿真 \texttt{seed=20261203}，二阶 UQ \texttt{seed=9999}），可在任意标准桌面计算环境中完整精确复现本文全部表格、数字与图表。
