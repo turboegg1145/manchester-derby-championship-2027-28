@@ -32,22 +32,22 @@
       "audio": "audio/scene2_crisis.mp3",
       "startFrame": 612,
       "durationInFrames": 853,
-      "durationSec": 28.421,
+      "durationSec": 28.473,
       "subtitles": [
         {
           "text": "为啥突然这么魔幻？因为曼彻斯特两家豪门，头一回撞上了史上最离谱的双线危机。",
           "startFrame": 0,
-          "endFrame": 221
+          "endFrame": 215
         },
         {
-          "text": "曼联这边，前十三轮只赢了一场，积八分排倒数第二，换上波切蒂诺照样连吃两个零比四。",
-          "startFrame": 225,
-          "endFrame": 466
+          "text": "曼联这边，十三轮只赢一场排倒数第二，昨晚又输纽卡，Opta超算今天刚把降级率飙到三十九点四！",
+          "startFrame": 219,
+          "endFrame": 471
         },
         {
           "text": "曼城那边，球场上倒是高居第二，但九月底刚被裁定一百一十五项指控里一百一十四项成立，涉案超过九亿英镑，全英格兰都在等一个结果：到底要扣多少分。",
-          "startFrame": 471,
-          "endFrame": 841
+          "startFrame": 474,
+          "endFrame": 834
         }
       ]
     },
@@ -80,7 +80,7 @@
       "audio": "audio/scene4_united_xg.mp3",
       "startFrame": 2185,
       "durationInFrames": 938,
-      "durationSec": 31.242,
+      "durationSec": 31.295,
       "subtitles": [
         {
           "text": "第一个坑，很多人只看积分榜，觉得曼联铁定完了。过去十年，十三轮拿八分以下的球队，近八成都降级了。",
@@ -90,12 +90,12 @@
         {
           "text": "但把逐场预期进球一扒，曼联进攻端其实排英超前六，实际净胜球比预期整整少了九点二四球，属于倒霉到家了。",
           "startFrame": 292,
-          "endFrame": 573
+          "endFrame": 572
         },
         {
-          "text": "当然，他们场均丢两个预期进球也是真漏勺。把上季底子、xG和交易所闭盘赔率三路融合之后，曼联真实降级率其实只有两成出头。",
-          "startFrame": 577,
-          "endFrame": 926
+          "text": "不看赔率时，咱们模型算出的三成七和Opta的三十九点四几乎一样；但把闭盘赔率融进来，曼联真实降级率其实只有两成出头。",
+          "startFrame": 576,
+          "endFrame": 888
         }
       ]
     },

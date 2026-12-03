@@ -218,41 +218,82 @@ export const Scene2Crisis: React.FC<{ subtitles: readonly SubtitleLine[] }> = ({
           </div>
         </div>
 
-        {/* Brutal consecutive 0-4 loss stamps */}
-        <div style={{ display: "flex", gap: 22, marginTop: 22 }}>
-          <div
-            style={{
-              flex: 1,
-              backgroundColor: "#261215",
-              border: `2px solid ${PALETTE.utdRed}`,
-              borderRadius: 6,
-              padding: "12px 18px",
-              opacity: score1In,
-              transform: `scale(${0.8 + 0.2 * score1In})`,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <span style={{ fontFamily: FONT_SANS, fontSize: 22, color: "#F5C2C7" }}>11月22日 客战利物浦</span>
-            <span style={{ fontFamily: FONT_SANS, fontSize: 36, fontWeight: 900, color: PALETTE.utdRed }}>0 - 4</span>
+        {/* Brutal 3-game Pochettino losing streak + Opta 32.94% -> 39.42% breaking alert */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 18 }}>
+          <div style={{ display: "flex", gap: 14 }}>
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: "#261215",
+                border: `2px solid ${PALETTE.utdRed}`,
+                borderRadius: 6,
+                padding: "9px 14px",
+                opacity: score1In,
+                transform: `scale(${0.85 + 0.15 * score1In})`,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span style={{ fontFamily: FONT_SANS, fontSize: 19, color: "#F5C2C7" }}>客战利物浦</span>
+              <span style={{ fontFamily: FONT_SANS, fontSize: 30, fontWeight: 900, color: PALETTE.utdRed }}>0 - 4</span>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: "#261215",
+                border: `2px solid ${PALETTE.utdRed}`,
+                borderRadius: 6,
+                padding: "9px 14px",
+                opacity: score1In,
+                transform: `scale(${0.85 + 0.15 * score1In})`,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span style={{ fontFamily: FONT_SANS, fontSize: 19, color: "#F5C2C7" }}>主战布伦特福德</span>
+              <span style={{ fontFamily: FONT_SANS, fontSize: 30, fontWeight: 900, color: PALETTE.utdRed }}>0 - 4</span>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                backgroundColor: "#261215",
+                border: `2px solid ${PALETTE.utdRed}`,
+                borderRadius: 6,
+                padding: "9px 14px",
+                opacity: score2In,
+                transform: `scale(${0.85 + 0.15 * score2In})`,
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span style={{ fontFamily: FONT_SANS, fontSize: 19, color: "#F5C2C7" }}>客战纽卡斯尔</span>
+              <span style={{ fontFamily: FONT_SANS, fontSize: 30, fontWeight: 900, color: PALETTE.utdRed }}>1 - 2</span>
+            </div>
           </div>
+
           <div
             style={{
-              flex: 1,
-              backgroundColor: "#261215",
-              border: `2px solid ${PALETTE.utdRed}`,
+              backgroundColor: "rgba(233,180,76,0.14)",
+              border: `2px solid ${PALETTE.gold}`,
               borderRadius: 6,
-              padding: "12px 18px",
+              padding: "10px 18px",
               opacity: score2In,
-              transform: `scale(${0.8 + 0.2 * score2In})`,
+              transform: `translateY(${(1 - score2In) * 12}px)`,
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              fontFamily: FONT_SANS,
             }}
           >
-            <span style={{ fontFamily: FONT_SANS, fontSize: 22, color: "#F5C2C7" }}>11月28日 主战布伦特福德</span>
-            <span style={{ fontFamily: FONT_SANS, fontSize: 36, fontWeight: 900, color: PALETTE.utdRed }}>0 - 4</span>
+            <span style={{ fontSize: 21, fontWeight: 800, color: PALETTE.gold }}>
+              Opta 超级计算机（12月3日更新）：曼联降级概率飙升
+            </span>
+            <span style={{ fontSize: 26, fontWeight: 900, color: "#FAF6EE", fontVariantNumeric: "tabular-nums" }}>
+              32.94% → <span style={{ color: PALETTE.utdRed }}>39.42%</span>
+            </span>
           </div>
         </div>
       </div>

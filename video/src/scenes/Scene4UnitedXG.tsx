@@ -394,7 +394,24 @@ export const Scene4UnitedXG: React.FC<{ subtitles: readonly SubtitleLine[] }> = 
                           marginBottom: 4,
                         }}
                       >
-                        <span>{st.label}</span>
+                        <span>
+                          {st.label}
+                          {idx === 2 && (
+                            <span
+                              style={{
+                                marginLeft: 10,
+                                fontSize: 15,
+                                fontWeight: 800,
+                                backgroundColor: "rgba(214,40,40,0.12)",
+                                color: PALETTE.utdRed,
+                                padding: "2px 8px",
+                                borderRadius: 4,
+                              }}
+                            >
+                              贴近 Opta 39.4%
+                            </span>
+                          )}
+                        </span>
                         <span>
                           曼联降级 <b>{st.munRel.toFixed(1)}%</b>（期望终分 {st.expPts}）
                         </span>
